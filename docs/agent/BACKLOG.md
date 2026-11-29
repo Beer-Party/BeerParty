@@ -480,7 +480,7 @@ applied on 2026-11-26.
   is four requests per phone every 30 seconds just for motions. Fetch again
   only when this phone closed a motion or wrote a "motion due" note; the
   "fetch again?" decision can be a small tested function. Found 2026-11-25.
-- [ ] **Q10: a lobby that closed days ago is still polled every 30 seconds.**
+- [x] **Q10: a lobby that closed days ago is still polled every 30 seconds.**
   Opening last week's lobby from "Your Lobbies" starts the same timers as a
   live one. The drink, member and location refreshes stop by themselves
   (`shouldContinueLiveUpdates`), but `refreshLobbyActivityStatus` (one
@@ -490,6 +490,7 @@ applied on 2026-11-26.
   deletion. Skip both once the live updates have ended and no motion is
   still open for voting; pull-to-refresh still reloads everything. The
   "poll or not" decision can be a small tested function. Found 2026-11-26.
+  Done 2026-11-29 (`LobbyPolling`).
 
 ## 4. UX
 
