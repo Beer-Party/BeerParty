@@ -596,10 +596,22 @@ struct LobbyView: View {
     )
     .onReceive(liveTimer) { latest in
       now = latest
+      // A lobby that closed long ago is no longer asked for its status and
+      // motions every 30 seconds; pull-to-refresh still reloads everything.
+      let pollsStatusAndMotions = LobbyPolling.shouldPollStatusAndMotions(
+        isLobbyActive: isLobbyActive,
+        closedAt: lobbyClosedAt,
+        hasMotionOpenForVoting: activeMotion != nil,
+        now: latest
+      )
       Task {
-        await refreshLobbyActivityStatus()
+        if pollsStatusAndMotions {
+          await refreshLobbyActivityStatus()
+        }
         await refreshMembersIfNeeded()
-        await refreshMotionsIfNeeded()
+        if pollsStatusAndMotions {
+          await refreshMotionsIfNeeded()
+        }
         if shouldContinueLiveUpdates {
           await refreshNewDrinksIfNeeded()
         } else {
@@ -676,11 +688,7 @@ struct LobbyView: View {
   }
 
   private var shouldContinueLiveUpdates: Bool {
-    if isLobbyActive {
-      return true
-    }
-    guard let lobbyClosedAt else { return false }
-    return Date().timeIntervalSince(lobbyClosedAt) < MadeItHomeWindow.liveUpdatesAfterClosing
+    LobbyPolling.liveUpdatesContinue(isLobbyActive: isLobbyActive, closedAt: lobbyClosedAt, now: Date())
   }
 
   // Also after "Closing Time", for as long as the other phones still listen.
