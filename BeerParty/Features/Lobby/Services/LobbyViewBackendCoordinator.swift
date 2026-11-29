@@ -54,10 +54,12 @@ struct LobbyViewBackendCoordinator {
     lobbyID: UUID,
     name: String,
     volumeMl: Double,
-    abv: Double
+    abv: Double,
+    consumedAt: Date? = nil
   ) async throws -> LobbyDrink {
     try await backendService.insertDrink(
       lobbyID: lobbyID,
+      consumedAt: consumedAt,
       name: name,
       volumeMl: volumeMl,
       abv: abv

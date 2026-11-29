@@ -7,11 +7,15 @@ struct DrinkDraft: Equatable {
   var name: String = ""
   var volumeText: String = ""
   var abvText: String = ""
+  /// How long ago the drink was drunk, one of `DrinkTime.minutesAgoChoices`.
+  /// 0 is "now". Only the "Add Drink" form offers it.
+  var minutesAgo: Int = 0
 
-  init(name: String = "", volumeText: String = "", abvText: String = "") {
+  init(name: String = "", volumeText: String = "", abvText: String = "", minutesAgo: Int = 0) {
     self.name = name
     self.volumeText = volumeText
     self.abvText = abvText
+    self.minutesAgo = minutesAgo
   }
 
   /// The form filled in with a drink that is about to be edited.

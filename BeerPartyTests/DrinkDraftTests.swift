@@ -25,6 +25,15 @@ final class DrinkDraftTests: XCTestCase {
     XCTAssertNil(draft.limitMessage)
   }
 
+  // "When" is "now" unless the user chooses otherwise, also after the form
+  // has been emptied, and in the edit sheet (which does not offer it).
+  func testADrinkIsNowUnlessTheUserSaysOtherwise() {
+    XCTAssertEqual(DrinkDraft().minutesAgo, 0)
+    XCTAssertEqual(DrinkDraft(name: "Beer", volumeText: "330", abvText: "5").minutesAgo, 0)
+    XCTAssertEqual(DrinkDraft(editing: drink(name: "Wine", volumeMl: 150, abv: 12)).minutesAgo, 0)
+    XCTAssertEqual(DrinkDraft(name: "Beer", volumeText: "330", abvText: "5", minutesAgo: 30).minutesAgo, 30)
+  }
+
   func testAFilledFormCanBeSubmitted() {
     let draft = DrinkDraft(name: "  Pale Ale ", volumeText: "500", abvText: "4.7")
     XCTAssertEqual(draft.trimmedName, "Pale Ale")

@@ -759,7 +759,13 @@ struct LobbyView: View {
     guard let parsedVolumeMl = drinkDraft.volumeMl, let parsedAbv = drinkDraft.abv else { return }
     // Read the name before adding: addDrink empties the form when it succeeds.
     let drinkName = drinkDraft.trimmedName
-    let didInsert = await addDrink(name: drinkName, volumeMl: parsedVolumeMl, abv: parsedAbv)
+    let consumedAt = DrinkTime.consumedAt(minutesAgo: drinkDraft.minutesAgo, now: Date())
+    let didInsert = await addDrink(
+      name: drinkName,
+      volumeMl: parsedVolumeMl,
+      abv: parsedAbv,
+      consumedAt: consumedAt
+    )
     guard didInsert, shouldUseManualDrinkAsWidgetCustom,
           let customPreset = QuickAddDrinkPreset.custom(name: drinkName, volumeMl: parsedVolumeMl, abv: parsedAbv)
     else { return }
@@ -833,7 +839,13 @@ struct LobbyView: View {
 
   @MainActor
   // Inserts a drink via the backend service and refreshes local state/sync.
-  private func addDrink(name: String, volumeMl volumeMlValue: Double, abv abvValue: Double) async -> Bool {
+  // `consumedAt` is set only by the form's "When" choice; nil means now.
+  private func addDrink(
+    name: String,
+    volumeMl volumeMlValue: Double,
+    abv abvValue: Double,
+    consumedAt: Date? = nil
+  ) async -> Bool {
     guard isLobbyActive else {
       statusMessage = "This lobby is closed. Drinks can no longer be added."
       return false
@@ -848,7 +860,8 @@ struct LobbyView: View {
         lobbyID: lobbyID,
         name: name,
         volumeMl: volumeMlValue,
-        abv: abvValue
+        abv: abvValue,
+        consumedAt: consumedAt
       )
       currentUserID = insertedDrink.userId
 
@@ -860,7 +873,8 @@ struct LobbyView: View {
         drinkDraft = DrinkDraft()
       }
       statusMessage = "Added \(name)."
-      await syncCurrentUserBACIfNeeded(at: insertedDrink.consumedAt, force: true)
+      // The BAC as it is now, also when the drink was placed in the past.
+      await syncCurrentUserBACIfNeeded(at: max(insertedDrink.consumedAt, Date()), force: true)
       syncLiveActivityContext()
       return true
     } catch {

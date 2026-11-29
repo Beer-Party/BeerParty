@@ -548,7 +548,7 @@ applied on 2026-11-26.
   Done 2026-11-25 (#59, merged), with
   `20261125110000_allow_made_it_home_after_closing.sql` for an owner to
   apply (B5 step 2).
-- [ ] **U13: a forgotten drink can only be added as "just now".**
+- [x] **U13: a forgotten drink can only be added as "just now".**
   `insertDrink` always saves `consumed_at` as the moment of the tap, and the
   edit sheet changes name, volume and ABV but not the time. Someone who logs
   the two beers from the last hour when they remember to gets both at the
@@ -561,4 +561,5 @@ applied on 2026-11-26.
   at all: note that in the form, or count the window from when it was added
   (needs a column, so after S1). The time from the choice (never in the
   future, never before the lobby was made) can be a small tested function.
-  Found 2026-11-26.
+  Found 2026-11-26. Done 2026-11-29 (`DrinkTime`); the form says that a
+  drink placed 15 minutes back or more cannot be corrected afterwards.
