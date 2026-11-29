@@ -8,8 +8,9 @@ enum DrinkInputField: Hashable {
   case abv
 }
 
-/// The "Add Drink" section of the lobby screen: name, volume and ABV, the
-/// "Use as widget custom button" switch and the "Add Drink" button. It only
+/// The "Add Drink" section of the lobby screen: name, volume and ABV, when
+/// it was drunk, the "Use as widget custom button" switch and the "Add
+/// Drink" button. It only
 /// shows the form; the lobby screen owns the typed text and adds the drink.
 /// The lobby screen shows this section only while the lobby is open.
 struct AddDrinkSection: View {
@@ -39,6 +40,19 @@ struct AddDrinkSection: View {
         Text(limitMessage)
           .font(.footnote)
           .foregroundStyle(.red)
+      }
+
+      // For a drink that is logged late. "Now" unless the user says otherwise.
+      Picker("When", selection: $draft.minutesAgo) {
+        ForEach(DrinkTime.minutesAgoChoices, id: \.self) { minutes in
+          Text(DrinkTime.label(minutesAgo: minutes)).tag(minutes)
+        }
+      }
+
+      if !DrinkTime.canBeCorrectedAfterAdding(minutesAgo: draft.minutesAgo) {
+        Text(DrinkTime.cannotBeCorrectedNote)
+          .font(.footnote)
+          .foregroundStyle(.secondary)
       }
 
       Toggle("Use as widget custom button", isOn: $usesDrinkAsWidgetCustomButton)

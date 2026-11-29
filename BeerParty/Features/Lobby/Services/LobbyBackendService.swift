@@ -580,8 +580,10 @@ struct LobbyBackendService {
   }
 
   // Creates a new drink row for the current user in the target lobby.
+  // `consumedAt` is for a drink that is logged late; nil means now.
   func insertDrink(
     lobbyID: UUID,
+    consumedAt: Date? = nil,
     name: String,
     volumeMl: Double,
     abv: Double
@@ -603,7 +605,7 @@ struct LobbyBackendService {
       name: name,
       volumeMl: volumeMl,
       abv: abv,
-      consumedAt: Date()
+      consumedAt: DrinkTime.resolved(requested: consumedAt, now: Date(), lobbyCreatedAt: meta.createdAt)
     )
 
     let insertedRows: [DrinkRow] = try await supabase
