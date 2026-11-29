@@ -453,8 +453,9 @@ applied on 2026-11-26.
 - [x] **Q6: remove dead code**: `AuthOTP.swift` (magic link, unused), the
   `SwiftData` import, the unused `mapRegion` San Francisco default. Done
   2026-11-15.
-- [ ] **Q6b (after S1): remove the `bac_etimate` legacy fallback** once S1 confirms
-  the column name. Split out of Q6.
+- [x] **Q6b (after S1): remove the `bac_etimate` legacy fallback** once S1 confirms
+  the column name. Split out of Q6. Done 2026-11-29: the column is
+  `bac_estimate`; the second attempt under the misspelt name is gone.
 - [x] **Q7: repo hygiene**: untrack `xcuserdata`, fuller `.gitignore`, a README
   with setup steps (`Secrets.xcconfig`, Supabase). Done 2026-11-15.
 - [ ] **Q8: replace polling with Supabase Realtime** for drinks, motions and

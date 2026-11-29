@@ -66,10 +66,11 @@ struct LobbySummary: Decodable {
   }
 }
 
+/// The first `member_state` row of a member, written when joining or making a
+/// lobby. It carries no BAC: that is written later with `UpsertMemberBACRequest`.
 struct UpsertMemberStateRequest: Encodable {
   let lobbyId: UUID
   let userId: UUID
-  let bacEtimate: Double?
   let lat: Double?
   let lng: Double?
   let updatedAt: Date
@@ -77,7 +78,6 @@ struct UpsertMemberStateRequest: Encodable {
   enum CodingKeys: String, CodingKey {
     case lobbyId = "lobby_id"
     case userId = "user_id"
-    case bacEtimate = "bac_etimate"
     case lat
     case lng
     case updatedAt = "updated_at"
@@ -100,6 +100,8 @@ struct UpdateMemberLocationRequest: Encodable {
   }
 }
 
+/// The member's current BAC for `member_state`. The column is `bac_estimate`
+/// (see `supabase/schema.sql`).
 struct UpsertMemberBACRequest: Encodable {
   let lobbyId: UUID
   let userId: UUID
@@ -110,20 +112,6 @@ struct UpsertMemberBACRequest: Encodable {
     case lobbyId = "lobby_id"
     case userId = "user_id"
     case bacEstimate = "bac_estimate"
-    case updatedAt = "updated_at"
-  }
-}
-
-struct UpsertMemberBACLegacyRequest: Encodable {
-  let lobbyId: UUID
-  let userId: UUID
-  let bacEtimate: Double
-  let updatedAt: Date
-
-  enum CodingKeys: String, CodingKey {
-    case lobbyId = "lobby_id"
-    case userId = "user_id"
-    case bacEtimate = "bac_etimate"
     case updatedAt = "updated_at"
   }
 }
