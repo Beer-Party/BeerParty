@@ -7,6 +7,13 @@ extension QuickAddDrinkPreset {
   static func custom(name: String, volumeMl: Double, abv: Double) -> QuickAddDrinkPreset? {
     let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !trimmedName.isEmpty else { return nil }
-    return QuickAddDrinkPreset(id: "custom", name: trimmedName, volumeMl: volumeMl, abv: abv)
+    // The Lock Screen button sends its values straight to the database, so
+    // they are kept in the form the table can hold.
+    return QuickAddDrinkPreset(
+      id: "custom",
+      name: trimmedName,
+      volumeMl: DrinkAmounts.storedVolumeMl(volumeMl),
+      abv: DrinkAmounts.storedAbv(abv)
+    )
   }
 }

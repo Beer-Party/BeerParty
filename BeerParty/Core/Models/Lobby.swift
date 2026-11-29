@@ -144,6 +144,22 @@ struct CreateDrinkRequest: Encodable {
     case abv
     case consumedAt = "consumed_at"
   }
+
+  // Written out by hand so that the volume and ABV always go to the database
+  // in a form the table can hold (`DrinkAmounts`), whoever built the request.
+  func encode(to encoder: Encoder) throws {
+    var container = encoder.container(keyedBy: CodingKeys.self)
+    try container.encode(lobbyId, forKey: .lobbyId)
+    try container.encode(userId, forKey: .userId)
+    try container.encode(name, forKey: .name)
+    if let wholeMl = DrinkAmounts.wholeMillilitres(volumeMl) {
+      try container.encode(wholeMl, forKey: .volumeMl)
+    } else {
+      try container.encode(volumeMl, forKey: .volumeMl)
+    }
+    try container.encode(DrinkAmounts.storedAbv(abv), forKey: .abv)
+    try container.encode(consumedAt, forKey: .consumedAt)
+  }
 }
 
 struct UpdateDrinkRequest: Encodable {
@@ -155,6 +171,18 @@ struct UpdateDrinkRequest: Encodable {
     case name
     case volumeMl = "volume_ml"
     case abv
+  }
+
+  // As in `CreateDrinkRequest`: whole millilitres, ABV at most 99.99.
+  func encode(to encoder: Encoder) throws {
+    var container = encoder.container(keyedBy: CodingKeys.self)
+    try container.encode(name, forKey: .name)
+    if let wholeMl = DrinkAmounts.wholeMillilitres(volumeMl) {
+      try container.encode(wholeMl, forKey: .volumeMl)
+    } else {
+      try container.encode(volumeMl, forKey: .volumeMl)
+    }
+    try container.encode(DrinkAmounts.storedAbv(abv), forKey: .abv)
   }
 }
 
