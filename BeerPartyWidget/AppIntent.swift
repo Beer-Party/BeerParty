@@ -162,8 +162,10 @@ struct QuickAddDrinkIntent: LiveActivityIntent {
       "lobby_id": context.lobbyID.uuidString,
       "user_id": context.userID.uuidString,
       "name": preset.name,
-      "volume_ml": preset.volumeMl,
-      "abv": preset.abv,
+      // The table holds whole millilitres and an ABV of at most 99.99. A
+      // custom button saved by an older version of the app may hold more.
+      "volume_ml": Int(preset.volumeMl.rounded()),
+      "abv": min(preset.abv, 99.99),
       "consumed_at": ISO8601DateFormatter().string(from: Date())
     ]
 

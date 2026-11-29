@@ -12,6 +12,13 @@ final class CustomQuickAddPresetTests: XCTestCase {
     )
   }
 
+  // The Lock Screen button posts its values straight to the database.
+  func testTheButtonHoldsValuesTheDatabaseCanSave() {
+    let preset = QuickAddDrinkPreset.custom(name: "Absinthe", volumeMl: 33.5, abv: 100)
+    XCTAssertEqual(preset?.volumeMl, 34)
+    XCTAssertEqual(preset?.abv, 99.99)
+  }
+
   func testSpacesAroundTheNameAreRemoved() {
     XCTAssertEqual(QuickAddDrinkPreset.custom(name: "  Cider \n", volumeMl: 330, abv: 4.5)?.name, "Cider")
   }

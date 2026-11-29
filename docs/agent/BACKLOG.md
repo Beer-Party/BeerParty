@@ -414,13 +414,14 @@ applied on 2026-11-26.
   those four tables, and an update rule for a user's own drinks, both for
   drinks limited to the last 15 minutes as the app intends; when a member
   leaves, their votes on open motions should go too. Found 2026-11-26.
-- [ ] **B28: a drink with half a millilitre or 100 % cannot be saved.**
+- [x] **B28: a drink with half a millilitre or 100 % cannot be saved.**
   `drinks.volume_ml` is an `integer` column and `abv` is `numeric(4,2)`
   (at most 99.99). The app sends both as decimals: "Add Drink" with 33.5 ml,
   or with ABV 100 (which `DrinkInputLimits` allows), is refused by the
   database and the user sees "Couldn't add the drink". Round the volume to
   whole millilitres before sending and when reading the form, and cap ABV at
   99.99 (or widen the columns in the migration of B9b). Found 2026-11-26.
+  Done 2026-11-29 in the app (`DrinkAmounts`); the columns stay as they are.
 
 ## 3. Code health
 

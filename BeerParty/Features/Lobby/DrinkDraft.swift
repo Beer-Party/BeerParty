@@ -27,16 +27,18 @@ struct DrinkDraft: Equatable {
     name.trimmingCharacters(in: .whitespacesAndNewlines)
   }
 
-  /// The typed volume, or nil when it is not a number above zero.
+  /// The typed volume in whole millilitres, as it will be saved, or nil when
+  /// it is not a number above zero.
   var volumeMl: Double? {
     guard let parsed = DecimalInput.parse(volumeText), parsed > 0 else { return nil }
-    return parsed
+    return DrinkAmounts.storedVolumeMl(parsed)
   }
 
-  /// The typed ABV, or nil when it is not a number. Zero is allowed (water).
+  /// The typed ABV as it will be saved (two decimals, 100 becomes 99.99), or
+  /// nil when it is not a number. Zero is allowed (water).
   var abv: Double? {
     guard let parsed = DecimalInput.parse(abvText), parsed >= 0 else { return nil }
-    return parsed
+    return DrinkAmounts.storedAbv(parsed)
   }
 
   /// True when there is a name, a volume and an ABV.

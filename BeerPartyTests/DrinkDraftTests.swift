@@ -69,6 +69,22 @@ final class DrinkDraftTests: XCTestCase {
     XCTAssertFalse(large.canSubmit)
   }
 
+  // The table holds whole millilitres: the form hands on what will be saved.
+  func testAFractionOfAMillilitreIsRounded() {
+    let draft = DrinkDraft(name: "Shot", volumeText: "33,5", abvText: "40")
+    XCTAssertEqual(draft.volumeMl, 34)
+    XCTAssertTrue(draft.canSubmit)
+    XCTAssertEqual(DrinkDraft(name: "Sip", volumeText: "0.2", abvText: "40").volumeMl, 1)
+  }
+
+  // ABV 100 is within the app's limit; the column ends at 99.99.
+  func testOneHundredPercentCanBeSubmittedAndIsSavedJustBelow() {
+    let draft = DrinkDraft(name: "Spirit", volumeText: "20", abvText: "100")
+    XCTAssertEqual(draft.abv, 99.99)
+    XCTAssertNil(draft.limitMessage)
+    XCTAssertTrue(draft.canSubmit)
+  }
+
   func testEditingADrinkFillsInTheForm() {
     let draft = DrinkDraft(editing: drink(name: "Wine", volumeMl: 150, abv: 12))
     XCTAssertEqual(draft.name, "Wine")
