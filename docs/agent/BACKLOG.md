@@ -22,6 +22,9 @@ editor, then tick the line.
   Applied 2026-11-26.
 - [ ] `20261127110000_drinks_volume_abv_limits.sql` (B9b). Waiting once its
   pull request is merged.
+- [ ] `20261129110000_leave_lobby_and_own_drink_rules.sql` (B27). Waiting
+  once its pull request is merged. Before running it, try "Leave Lobby" and
+  "Edit Drink" on a phone once, to see the bug; afterwards try them again.
 
 `supabase/schema.sql` shows the database as it was after the four files
 applied on 2026-11-26.
@@ -404,6 +407,10 @@ applied on 2026-11-26.
   `member_state` and `lobby_member_bac_params`, and no UPDATE rule for
   `drinks` (see the list in `supabase/schema.sql`, section 6). Without a rule
   such a request is not refused with an error: it changes no rows.
+  **Fix written 2026-11-29, `needs-owner` from here:** the migration
+  `20261129110000_leave_lobby_and_own_drink_rules.sql` (section 0). An owner
+  applies it, tries the three actions on a phone and then ticks this item;
+  there is nothing left for the agent to do.
   `leaveLobby` therefore reports success and the screen closes, but the
   membership and the drinks are still there and the lobby is back in "Your
   Lobbies" at the next reload. `updateDrink` and `deleteDrink` get no row
