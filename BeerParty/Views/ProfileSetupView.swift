@@ -66,21 +66,42 @@ struct ProfileSetupView: View {
   var body: some View {
     NavigationStack {
       Form {
-        Section("Profile Picture") {
-          HStack {
-            Spacer()
+        // The picture stands free on the background, above the glass panes.
+        Section {
+          VStack(spacing: 10) {
+            if !isEditingExisting {
+              Text("A few details so that your blood alcohol estimate fits you.")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .padding(.bottom, 6)
+            }
+
             PhotosPicker(selection: $selectedPhotoItem, matching: .images) {
               profileAvatar
             }
-            Spacer()
-          }
+            // Plain, so that the app-wide glass button style cannot draw a
+            // pane around the picture.
+            .buttonStyle(.plain)
+            .accessibilityLabel("Profile picture")
+            .accessibilityHint("Opens your photos to choose a picture")
 
-          Text("Max image size: 300 KB. Photos are compressed automatically.")
-            .font(.footnote)
-            .foregroundStyle(.secondary)
+            Text(hasProfilePicture ? "Tap the picture to change it" : "Tap to add a picture")
+              .font(.footnote.weight(.semibold))
+              .foregroundStyle(AeroTheme.aqua)
+
+            Text("Max image size: 300 KB. Photos are compressed automatically.")
+              .font(.caption)
+              .foregroundStyle(.secondary)
+              .multilineTextAlignment(.center)
+          }
+          .frame(maxWidth: .infinity)
+          .padding(.vertical, 6)
+          .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
+          .listRowBackground(Color.clear)
         }
 
-        Section("Profile") {
+        Section {
           TextField("Weight (\(selectedWeightUnit.label))", text: $weightText)
             .keyboardType(.decimalPad)
 
@@ -114,7 +135,12 @@ struct ProfileSetupView: View {
               Text(option)
             }
           }
+        } header: {
+          Text("Profile")
+        } footer: {
+          Text("Your weight, age and gender are used to estimate your blood alcohol level.")
         }
+        .profileGlassRows()
 
         Section("Location Sharing") {
           Toggle("Share location in foreground", isOn: $shareLocationForeground)
@@ -131,6 +157,7 @@ struct ProfileSetupView: View {
             .font(.footnote)
             .foregroundStyle(.secondary)
         }
+        .profileGlassRows()
 
         if !message.isEmpty {
           Section {
@@ -138,14 +165,28 @@ struct ProfileSetupView: View {
               .font(.footnote)
               .foregroundStyle(.secondary)
           }
+          .profileGlassRows()
         }
 
+        // The one main action of the screen: the glossy button, on its own
+        // below the panes.
         Section {
           Button(isLoading ? "Saving..." : "Save Profile") {
             Task { await saveProfile() }
           }
+          .buttonStyle(AeroGlossButtonStyle())
           .disabled(isLoading || !canSubmit)
+          .listRowInsets(EdgeInsets())
+          .listRowBackground(Color.clear)
         }
+      }
+      // The Aero look of the hub (issue #71): the rounded typeface, and the
+      // form's own grey background away so the glass rows lie on the Aero
+      // background.
+      .fontDesign(.rounded)
+      .scrollContentBackground(.hidden)
+      .background {
+        AeroBackground()
       }
       .navigationTitle(isEditingExisting ? "Edit Profile" : "Your Profile")
       .navigationBarTitleDisplayMode(.inline)
@@ -182,9 +223,43 @@ struct ProfileSetupView: View {
       }
     }
     .scaledToFill()
-    .frame(width: 88, height: 88)
+    .frame(width: 104, height: 104)
     .clipShape(Circle())
-    .overlay(Circle().stroke(Color.secondary.opacity(0.25), lineWidth: 1))
+    .overlay(
+      // A ring of light around the picture, aqua running into blue.
+      Circle()
+        .strokeBorder(
+          LinearGradient(
+            colors: [AeroTheme.aqua, AeroTheme.sky],
+            startPoint: .top,
+            endPoint: .bottom
+          ),
+          lineWidth: 3
+        )
+    )
+    .shadow(color: AeroTheme.aqua.opacity(0.35), radius: 12, x: 0, y: 4)
+    .overlay(alignment: .bottomTrailing) {
+      // Says "this can be changed" without a word.
+      Image(systemName: "camera.fill")
+        .font(.system(size: 13, weight: .semibold))
+        .foregroundStyle(.white)
+        .frame(width: 30, height: 30)
+        .background(
+          LinearGradient(
+            colors: [AeroTheme.buttonTop, AeroTheme.buttonBottom],
+            startPoint: .top,
+            endPoint: .bottom
+          ),
+          in: Circle()
+        )
+        .overlay(Circle().strokeBorder(Color.white.opacity(0.55), lineWidth: 1))
+        .accessibilityHidden(true)
+    }
+  }
+
+  /// True when there is a picture to show: one just chosen, or a saved one.
+  private var hasProfilePicture: Bool {
+    selectedPhotoData != nil || profilePicURL != nil
   }
 
   private var canSubmit: Bool {
@@ -364,5 +439,26 @@ struct ProfileSetupView: View {
     } catch {
       message = UserFacingError.message(couldNot: "save your profile", error: error)
     }
+  }
+}
+
+/// The frosted glass behind a row of the profile form, with a quiet line
+/// between rows. The lobby screen's restyle (pull request #79) adds the same
+/// to the theme as `aeroRows()`; once both are merged, this screen can use
+/// that and these few lines can go.
+private struct ProfileGlassRowBackground: View {
+  var body: some View {
+    ZStack {
+      Rectangle().fill(.ultraThinMaterial)
+      Color.white.opacity(0.04)
+    }
+  }
+}
+
+private extension View {
+  func profileGlassRows() -> some View {
+    self
+      .listRowBackground(ProfileGlassRowBackground())
+      .listRowSeparatorTint(Color.white.opacity(0.14))
   }
 }
