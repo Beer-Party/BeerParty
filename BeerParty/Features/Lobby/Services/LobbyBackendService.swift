@@ -261,7 +261,6 @@ struct LobbyBackendService {
     let memberStateRequest = UpsertMemberStateRequest(
       lobbyId: lobby.id,
       userId: session.user.id,
-      bacEtimate: nil,
       lat: nil,
       lng: nil,
       updatedAt: Date()
@@ -333,7 +332,6 @@ struct LobbyBackendService {
         let memberStateRequest = UpsertMemberStateRequest(
           lobbyId: lobby.id,
           userId: userID,
-          bacEtimate: nil,
           lat: nil,
           lng: nil,
           updatedAt: Date()
@@ -1123,23 +1121,10 @@ struct LobbyBackendService {
       updatedAt: timestamp
     )
 
-    do {
-      try await supabase
-        .from("member_state")
-        .upsert(request, onConflict: "lobby_id,user_id")
-        .execute()
-    } catch {
-      let legacyRequest = UpsertMemberBACLegacyRequest(
-        lobbyId: lobbyID,
-        userId: userID,
-        bacEtimate: bac,
-        updatedAt: timestamp
-      )
-      try await supabase
-        .from("member_state")
-        .upsert(legacyRequest, onConflict: "lobby_id,user_id")
-        .execute()
-    }
+    try await supabase
+      .from("member_state")
+      .upsert(request, onConflict: "lobby_id,user_id")
+      .execute()
   }
 
   // Parses timestamptz strings from Postgres into Date values.
