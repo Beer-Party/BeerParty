@@ -481,56 +481,30 @@ struct LobbyView: View {
           .aeroRows()
         }
 
-        Section("Lobby Actions") {
-          VStack(spacing: 16) {
-            if hasSentMadeItHome {
-              // Once is enough: every further send would announce it again on
-              // every phone in the lobby.
-              Label(MadeItHomeOnce.sentLine, systemImage: "checkmark.circle.fill")
-                .font(.headline)
-                .foregroundStyle(.green)
-                .frame(maxWidth: .infinity)
-                .frame(height: 56)
-            } else {
-              actionGlassButton(
-                title: isSendingMadeItHome ? "Sending..." : "Made it home",
-                glow: .blue,
-                disabled: isSendingMadeItHome || !canSendMadeItHome || currentUserNickname == nil
-              ) {
-                Task { await sendMadeItHome() }
-              }
-            }
-
-            if currentUserIsCreator {
-              if isLobbyActive {
-                actionGlassButton(
-                  title: isCloseArmed ? "Confirm Closing Time" : "Closing Time",
-                  glow: .purple,
-                  disabled: isLifecycleActionLoading || !isLobbyActive
-                ) {
-                  Task { await closeLobbyWithTwoStepConfirmation() }
-                }
-              }
-
-              actionGlassButton(
-                title: isDeleteArmed ? "Confirm Delete Lobby" : "Delete Lobby",
-                glow: .red,
-                disabled: isLifecycleActionLoading
-              ) {
-                Task { await deleteLobbyWithTwoStepConfirmation() }
-              }
-            } else {
-              actionGlassButton(
-                title: isLeaveArmed ? "Confirm Leave Lobby" : "Leave Lobby",
-                glow: .orange,
-                disabled: isLifecycleActionLoading
-              ) {
-                Task { await leaveLobbyWithTwoStepConfirmation() }
+        LobbyActionsSection(
+          state: LobbyActions.Situation(
+            isCreator: currentUserIsCreator,
+            isLobbyActive: isLobbyActive,
+            hasNickname: currentUserNickname != nil,
+            hasSentMadeItHome: hasSentMadeItHome,
+            isSendingMadeItHome: isSendingMadeItHome,
+            canSendMadeItHome: canSendMadeItHome,
+            isLifecycleActionLoading: isLifecycleActionLoading,
+            isCloseArmed: isCloseArmed,
+            isDeleteArmed: isDeleteArmed,
+            isLeaveArmed: isLeaveArmed
+          ),
+          onAction: { kind in
+            Task {
+              switch kind {
+              case .madeItHome: await sendMadeItHome()
+              case .closingTime: await closeLobbyWithTwoStepConfirmation()
+              case .deleteLobby: await deleteLobbyWithTwoStepConfirmation()
+              case .leaveLobby: await leaveLobbyWithTwoStepConfirmation()
               }
             }
           }
-          .listRowBackground(Color.clear)
-        }
+        )
 
         MotionsSection(
           isLobbyActive: isLobbyActive,
@@ -755,29 +729,6 @@ struct LobbyView: View {
     }
     .buttonStyle(GlassButtonStyle())
     .shadow(color: AeroTheme.aqua.opacity(0.25), radius: 8, x: 0, y: 3)
-  }
-
-  private func actionGlassButton(
-    title: String,
-    glow: Color,
-    disabled: Bool,
-    action: @escaping () -> Void
-  ) -> some View {
-    // Glass tinted with the action's colour; the text stays white so it reads
-    // on every tint.
-    Button(action: action) {
-      Text(title)
-        .font(.system(.headline, design: .rounded))
-        .foregroundStyle(.white)
-        .frame(maxWidth: .infinity)
-        .frame(height: 56)
-    }
-    .buttonStyle(LiquidGlassButtonStyle())
-    .background(glow.opacity(0.30), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-    .padding(.horizontal, 18)
-    .shadow(color: glow.opacity(0.40), radius: 8, x: 0, y: 0)
-    .opacity(disabled ? 0.45 : 1)
-    .disabled(disabled)
   }
 
   @ViewBuilder

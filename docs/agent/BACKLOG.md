@@ -462,6 +462,9 @@ applied on 2026-11-26.
   - [x] Part 10, 2026-11-26: the "Buddy" section is its own view,
     `BuddySection`; its headline ("You are ahead of ...") moved to
     `BuddyComparisonData.headline`, with unit tests.
+  - [x] Part 11, 2026-11-30: the "Lobby Actions" section is its own view,
+    `LobbyActionsSection`; which buttons it shows, their words and when they
+    are off moved to `LobbyActions`, with unit tests.
 - [x] **Q3: fetch member avatars in one query.** `fetchLobbyAnalytics` and
   `fetchMemberLocations` run one `profiles` request per member, the second one every
   20 seconds. Done 2026-11-16.
