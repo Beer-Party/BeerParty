@@ -25,6 +25,10 @@ editor, then tick the line.
 - [ ] `20261129110000_leave_lobby_and_own_drink_rules.sql` (B27). Waiting
   once its pull request is merged. Before running it, try "Leave Lobby" and
   "Edit Drink" on a phone once, to see the bug; afterwards try them again.
+- [ ] `20261130110000_motion_results_by_database_only.sql` (S4 step 2).
+  Waiting once its pull request is merged. Run it only when every phone in
+  use has an app version from 2026-11-29 or later (it contains #80); an
+  older version can then no longer close a motion whose voting time ran out.
 
 `supabase/schema.sql` shows the database as it was after the four files
 applied on 2026-11-26.
@@ -64,12 +68,12 @@ applied on 2026-11-26.
   - [x] Step 1, 2026-11-28: the app no longer writes a result. It asks the
     database to close what is due (`close_expired_motions`, in the database
     since S3) and reads the result back. No migration.
-  - [ ] Step 2 (after step 1 has shipped): a migration that takes the
-    members' right to update `motions` away (`motions_update_member`). Two
-    things use that right today and must move into definer functions in the
-    same file: the trigger `close_motion_when_all_members_voted` (it runs as
-    the voter) and the app's write of `notified_at` when it announces a
-    motion.
+  - [x] Step 2, 2026-11-30: written as
+    `supabase/migrations/20261130110000_motion_results_by_database_only.sql`
+    (section 0); `needs-owner` from here, an owner applies it. The trigger
+    `close_motion_when_all_members_voted` becomes a definer function, and
+    members keep one right on `motions`: to set `notified_at` once, on a
+    passed motion that is due. No app change was needed for that.
 - [x] **S5: stop keeping last-known locations.** `member_state.lat/lng` is cleared
   only when the user turns sharing off. Leaving the lobby view, the lobby closing or
   the 5-hour tail ending all leave the last coordinates in the table. Clear on those

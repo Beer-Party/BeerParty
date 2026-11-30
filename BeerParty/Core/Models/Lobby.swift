@@ -236,18 +236,6 @@ struct CreateMotionVoteRequest: Encodable {
   }
 }
 
-struct MotionResolveUpdateRequest: Encodable {
-  let status: MotionStatus
-  let passed: Bool
-  let resolvedAt: Date
-
-  enum CodingKeys: String, CodingKey {
-    case status
-    case passed
-    case resolvedAt = "resolved_at"
-  }
-}
-
 struct MotionNotifiedUpdateRequest: Encodable {
   let notifiedAt: Date
 
