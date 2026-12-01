@@ -57,9 +57,12 @@ struct AddDrinkSection: View {
 
       Toggle("Use as widget custom button", isOn: $usesDrinkAsWidgetCustomButton)
 
+      // The lobby screen's main action, so it gets the glossy button of the
+      // theme (it dims itself while it cannot be used).
       Button(isSubmitting ? "Adding..." : "Add Drink") {
         onAdd()
       }
+      .buttonStyle(AeroGlossButtonStyle())
       .disabled(isSubmitting || !draft.canSubmit)
     }
   }
