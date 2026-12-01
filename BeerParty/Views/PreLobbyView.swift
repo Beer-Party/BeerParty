@@ -20,6 +20,10 @@ struct PreLobbyView: View {
   @State private var memberLobbies: [LobbyListItem] = []
   @State private var profilePicURL: URL?
   @State private var currentUserID: UUID?
+  // The signed-in user's own address, kept only to name the account in the
+  // "Sign out?" question.
+  @State private var currentUserEmail: String?
+  @State private var isConfirmingSignOut: Bool = false
 
   private let imageService = ProfileImageService()
 
@@ -131,11 +135,25 @@ struct PreLobbyView: View {
 
             Spacer()
 
+            // Asks first: one slip of the thumb would otherwise end the
+            // session and the Lock Screen buttons with it.
             Button("Sign Out") {
-              Task { await signOut() }
+              isConfirmingSignOut = true
             }
             .buttonStyle(.plain)
             .foregroundStyle(.primary)
+            .confirmationDialog(
+              "Sign out?",
+              isPresented: $isConfirmingSignOut,
+              titleVisibility: .visible
+            ) {
+              Button("Sign Out", role: .destructive) {
+                Task { await signOut() }
+              }
+              Button("Cancel", role: .cancel) {}
+            } message: {
+              Text(SignedInAccount.line(email: currentUserEmail))
+            }
           }
           .padding(.horizontal, 16)
           .padding(.top, 8)
@@ -256,10 +274,12 @@ struct PreLobbyView: View {
     do {
       let session = try await supabase.auth.session
       currentUserID = session.user.id
+      currentUserEmail = session.user.email
       await loadProfileSummary(for: session.user.id)
       await loadMemberLobbies(for: session.user.id)
     } catch {
       currentUserID = nil
+      currentUserEmail = nil
       memberLobbies = []
       profilePicURL = nil
       status = "Could not load session. Please sign in again."
