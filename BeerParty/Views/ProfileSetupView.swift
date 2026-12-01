@@ -140,7 +140,7 @@ struct ProfileSetupView: View {
         } footer: {
           Text("Your weight, age and gender are used to estimate your blood alcohol level.")
         }
-        .profileGlassRows()
+        .aeroRows()
 
         Section("Location Sharing") {
           Toggle("Share location in foreground", isOn: $shareLocationForeground)
@@ -157,7 +157,7 @@ struct ProfileSetupView: View {
             .font(.footnote)
             .foregroundStyle(.secondary)
         }
-        .profileGlassRows()
+        .aeroRows()
 
         if !message.isEmpty {
           Section {
@@ -165,7 +165,7 @@ struct ProfileSetupView: View {
               .font(.footnote)
               .foregroundStyle(.secondary)
           }
-          .profileGlassRows()
+          .aeroRows()
         }
 
         // The one main action of the screen: the glossy button, on its own
@@ -439,26 +439,5 @@ struct ProfileSetupView: View {
     } catch {
       message = UserFacingError.message(couldNot: "save your profile", error: error)
     }
-  }
-}
-
-/// The frosted glass behind a row of the profile form, with a quiet line
-/// between rows. The lobby screen's restyle (pull request #79) adds the same
-/// to the theme as `aeroRows()`; once both are merged, this screen can use
-/// that and these few lines can go.
-private struct ProfileGlassRowBackground: View {
-  var body: some View {
-    ZStack {
-      Rectangle().fill(.ultraThinMaterial)
-      Color.white.opacity(0.04)
-    }
-  }
-}
-
-private extension View {
-  func profileGlassRows() -> some View {
-    self
-      .listRowBackground(ProfileGlassRowBackground())
-      .listRowSeparatorTint(Color.white.opacity(0.14))
   }
 }
