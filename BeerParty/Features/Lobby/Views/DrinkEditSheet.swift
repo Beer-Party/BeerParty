@@ -13,7 +13,7 @@ struct DrinkEditSheet: View {
   var body: some View {
     NavigationStack {
       Form {
-        Section("Drink Details") {
+        Section {
           TextField("Drink name", text: $draft.name)
             .textInputAutocapitalization(.words)
             .autocorrectionDisabled()
@@ -29,27 +29,41 @@ struct DrinkEditSheet: View {
               .font(.footnote)
               .foregroundStyle(.red)
           }
-        }
-
-        Section {
+        } header: {
+          Text("Drink Details")
+        } footer: {
           Text("Drinks can be edited or deleted for 15 minutes after they are added.")
-            .font(.footnote)
-            .foregroundStyle(.secondary)
         }
+        .aeroRows()
+
+        // The two actions below the fields, as on the "Join Lobby" and "Make
+        // Lobby" sheets: the glossy main button and a glass one. Each has its
+        // own button style, so a tap reaches only the button under it.
+        Section {
+          HStack(spacing: 10) {
+            Button("Cancel", action: onCancel)
+              .buttonStyle(LiquidGlassButtonStyle())
+              .foregroundStyle(.white)
+              .disabled(isSaving)
+
+            Button(isSaving ? "Saving..." : "Save", action: onSave)
+              .buttonStyle(AeroGlossButtonStyle())
+              .disabled(isSaving || !draft.canSubmit || !canModify)
+          }
+          .listRowInsets(EdgeInsets())
+          .listRowBackground(Color.clear)
+        }
+      }
+      // The same look as the lobby screen behind it: rounded type, glass rows
+      // on the Aero background.
+      .fontDesign(.rounded)
+      .scrollContentBackground(.hidden)
+      .background {
+        AeroBackground()
       }
       .navigationTitle("Edit Drink")
       .navigationBarTitleDisplayMode(.inline)
-      .toolbar {
-        ToolbarItem(placement: .cancellationAction) {
-          Button("Cancel", action: onCancel)
-            .disabled(isSaving)
-        }
-
-        ToolbarItem(placement: .confirmationAction) {
-          Button(isSaving ? "Saving..." : "Save", action: onSave)
-            .disabled(isSaving || !draft.canSubmit || !canModify)
-        }
-      }
+      .presentationDragIndicator(.visible)
     }
   }
 }
