@@ -125,6 +125,25 @@ applied on 2026-11-26.
   changing the saved profile setting, and say so in the status line ("...
   Your location is no longer shared."). The decision "does sending this stop
   sharing" can be a small tested function. Found 2026-11-26.
+- [ ] **S13: the app has no privacy manifest.** Apple asks every app, and
+  checks the extensions inside it as well, for a file
+  `PrivacyInfo.xcprivacy` that names the "required reason" system
+  functions it uses and the kinds of data it collects; an
+  upload to App Store Connect without one is answered with a warning mail
+  (ITMS-91053) and can be refused. There is none in the repo. The app and
+  the widget both use `UserDefaults`, which is on Apple's list: the shared
+  app group for the Lock Screen buttons (`LobbyQuickAddStore`, app and
+  widget) and the standard one for the remembered nickname
+  (`LastNickname`, app only). Add `BeerParty/PrivacyInfo.xcprivacy` and
+  `BeerPartyWidget/PrivacyInfo.xcprivacy` (both folders are synchronised
+  with their targets, so no project-file change): no tracking, no tracking
+  domains, `NSPrivacyAccessedAPICategoryUserDefaults` with reason `1C8F.1`
+  (app group) in both and `CA92.1` (the app's own) in the app, and the data
+  the app collects, each linked to the user and used for app functionality
+  only: email address, user id, precise location, photos, and body weight,
+  age and gender. An owner compares that list with the privacy answers in
+  App Store Connect before the first upload; say so in the pull request.
+  Found 2026-12-01.
 - [ ] **S11: any signed-in user can put themselves into any lobby, without
   the invite code.** The insert policy `lm_insert_self` on `lobby_members`
   only checks `user_id = auth.uid()`: not the invite code, not even whether
@@ -421,6 +440,28 @@ applied on 2026-11-26.
   those four tables, and an update rule for a user's own drinks, both for
   drinks limited to the last 15 minutes as the app intends; when a member
   leaves, their votes on open motions should go too. Found 2026-11-26.
+- [ ] **B30: location sharing probably stops for good once a member has
+  sat still for a while.** `LocationTrackingService` sets
+  `pausesLocationUpdatesAutomatically = true` and no activity type. With
+  that setting iOS may pause the updates when the phone has not moved for
+  some time (a table in a bar, the usual case), and Apple's documentation
+  says it does not start them again by itself: the app has to, and this app
+  never does (there is no `locationManagerDidPauseLocationUpdates`, and
+  `startUpdatingLocation` is only called when sharing is switched on).
+  With the app in the background that is the end of sharing for the night:
+  nothing runs any more, the pin disappears after five minutes, and the
+  walk home, which is what friends want to follow, is never shown. If the
+  pause also comes while the lobby screen is open, it is worse in another
+  way: the two-minute re-send of B16 keeps uploading the last position
+  from the bar with a fresh time, so the map shows the member "live" at
+  the bar while they are walking. Set
+  `pausesLocationUpdatesAutomatically = false` (the 25-metre filter already
+  keeps the number of updates and uploads low) and note the battery cost
+  in the pull request; if a pause is still wanted, implement
+  `locationManagerDidPauseLocationUpdates` and stop the re-send while
+  paused. The re-send should in any case stop repeating a position that is
+  older than, say, 15 minutes (`LocationResend`, tested). Needs a check on
+  a device over an evening; CI cannot show it. Found 2026-12-01.
 - [x] **B28: a drink with half a millilitre or 100 % cannot be saved.**
   `drinks.volume_ml` is an `integer` column and `abv` is `numeric(4,2)`
   (at most 99.99). The app sends both as decimals: "Add Drink" with 33.5 ml,
@@ -488,6 +529,18 @@ applied on 2026-11-26.
   is four requests per phone every 30 seconds just for motions. Fetch again
   only when this phone closed a motion or wrote a "motion due" note; the
   "fetch again?" decision can be a small tested function. Found 2026-11-25.
+- [ ] **Q13: the database's timestamps are parsed in five places.** The
+  same "try with fractions of a second, then without" lines are written out
+  in `PreLobbyView.parseLobbyTimestamp`, `LobbyOpenState.parseTimestamp`
+  (`LockScreenQuickAdd.swift`), `LobbyEventFeed`, `LobbySystemEvent` and
+  `LobbyBackendService.parsePostgresTimestamp`; four of them build new
+  `ISO8601DateFormatter`s on every call, and the hub does it for every row
+  at every reload. A format the database could also send would have to be
+  taught to all five. Move it to one function with unit tests (with and
+  without fractions, six digits of fractions, `+00:00` and `Z`, rubbish
+  gives nil) in a file that the widget can see too
+  (`LockScreenQuickAdd.swift` already is in both targets), and call it from
+  the five places. No behaviour changes. Found 2026-12-01.
 - [x] **Q10: a lobby that closed days ago is still polled every 30 seconds.**
   Opening last week's lobby from "Your Lobbies" starts the same timers as a
   live one. The drink, member and location refreshes stop by themselves
@@ -571,6 +624,34 @@ applied on 2026-11-26.
   Done 2026-11-25 (#59, merged), with
   `20261125110000_allow_made_it_home_after_closing.sql` for an owner to
   apply (B5 step 2).
+- [ ] **U15: the phone can be turned sideways, and the lobby screen is not
+  made for it.** The project allows landscape on iPhone
+  (`INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone` lists both
+  landscape directions). The lobby screen pins its four emoji buttons to
+  the top (two rows, about 135 points) over the form; sideways a phone
+  screen is about 390 to 440 points high, so with the title bar roughly a
+  third of what is left is covered, and with the keyboard open nothing of
+  the form can be seen. The login screen (until #91 is merged) and the
+  Lock Screen activity were never laid out for it either. Nobody uses a
+  drinks counter sideways: allow portrait only on iPhone (change that one
+  build setting, in both configurations of the app target in
+  `project.pbxproj`; the iPad line can stay). This is not one of the
+  project settings the agent may not touch (signing, team, bundle id,
+  entitlements, deployment target). Human check: turn the phone, nothing
+  rotates. Found 2026-12-01.
+- [ ] **U16: VoiceOver cannot tell what the quick-add buttons do.** The
+  four buttons at the top of the lobby screen and on the Lock Screen are
+  only an emoji (`quickAddEmojiButton` in `LobbyView`, `quickButton` in
+  `BeerPartyWidgetLiveActivity`). VoiceOver reads the emoji's own name:
+  "beer mug", "wine glass", "tumbler glass" (the shot) and "droplet" (the
+  water), with no word that a tap adds a drink at once, or how much. Give
+  each an accessibility label from its preset, for example "Add beer, 330
+  millilitres, 5 percent" (and "Add water, 250 millilitres" without the
+  percent), as one small tested function on `QuickAddDrinkPreset`, which
+  app and widget share; the widget's "Custom" button gets the custom
+  drink's name the same way. `LobbyView` should then take its four buttons
+  from `QuickAddDrinkPreset.defaults` instead of repeating the numbers.
+  Found 2026-12-01.
 - [x] **U13: a forgotten drink can only be added as "just now".**
   `insertDrink` always saves `consumed_at` as the moment of the tap, and the
   edit sheet changes name, volume and ABV but not the time. Someone who logs
