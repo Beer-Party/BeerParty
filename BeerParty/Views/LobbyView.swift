@@ -147,33 +147,14 @@ struct LobbyView: View {
             .listRowBackground(Color.clear)
         }
 
-        Section {
-          Text(lobbyName)
-            .font(.system(.largeTitle, design: .rounded).weight(.bold))
-
-          AeroStatusPill(text: isLobbyActive ? "ACTIVE" : "CLOSED", isActive: isLobbyActive)
-            .accessibilityLabel(isLobbyActive ? "Status: Active" : "Status: Closed")
-
-          Button(isRevealingInviteCode ? "Revealing..." : "Reveal invite code") {
-            Task { await revealInviteCodeTemporarily() }
-          }
-          .font(.footnote)
-          .disabled(isRevealingInviteCode)
-
-          if let revealedInviteCode {
-            Text("Invite code: \(revealedInviteCode)")
-              .font(.footnote.monospaced())
-          }
-
-          if let shareableInviteCode {
-            ShareLink(
-              item: LobbyInvite.shareMessage(lobbyName: lobbyName, inviteCode: shareableInviteCode)
-            ) {
-              Label("Share invite code", systemImage: "square.and.arrow.up")
-            }
-            .font(.footnote)
-          }
-        }
+        LobbyHeaderSection(
+          lobbyName: lobbyName,
+          isLobbyActive: isLobbyActive,
+          isRevealingInviteCode: isRevealingInviteCode,
+          revealedInviteCode: revealedInviteCode,
+          shareableInviteCode: shareableInviteCode,
+          onRevealInviteCode: { Task { await revealInviteCodeTemporarily() } }
+        )
         .aeroRows()
 
         if let activeMotion {
