@@ -177,42 +177,14 @@ struct LobbyView: View {
         .aeroRows()
 
         if let activeMotion {
-          Section("Active Motion") {
-            VStack(alignment: .leading, spacing: 10) {
-              Text("Motion towards \(activeMotion.targetText) in \(activeMotion.delayMinutes) min")
-                .font(.headline)
-              Text("Proposed by \(activeMotion.proposerNickname)")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-              Text("Voting closes \(activeMotion.votingClosesAt, style: .relative) or when all members vote.")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-              Text("Aye: \(activeMotion.ayeCount) • Neigh: \(activeMotion.neighCount)")
-                .font(.footnote.monospacedDigit())
-                .foregroundStyle(.secondary)
-
-              if let currentUserID, activeMotion.votes.contains(where: { $0.userId == currentUserID }) {
-                Text("You already voted.")
-                  .font(.subheadline.weight(.semibold))
-                  .foregroundStyle(AeroTheme.leaf)
-              } else {
-                HStack(spacing: 12) {
-                  Button(motionVoteInFlightID == activeMotion.id ? "Voting..." : "Aye 🏴‍☠️") {
-                    Task { await castMotionVote(motionID: activeMotion.id, vote: .aye) }
-                  }
-                  .buttonStyle(AeroGlossButtonStyle())
-                  .disabled(motionVoteInFlightID != nil)
-
-                  Button(motionVoteInFlightID == activeMotion.id ? "Voting..." : "Neigh 🐴") {
-                    Task { await castMotionVote(motionID: activeMotion.id, vote: .neigh) }
-                  }
-                  .buttonStyle(LiquidGlassButtonStyle())
-                  .disabled(motionVoteInFlightID != nil)
-                }
-              }
+          ActiveMotionSection(
+            motion: activeMotion,
+            currentUserID: currentUserID,
+            voteInFlightID: motionVoteInFlightID,
+            onVote: { vote in
+              Task { await castMotionVote(motionID: activeMotion.id, vote: vote) }
             }
-            .padding(.vertical, 4)
-          }
+          )
           .aeroRows()
         }
 
