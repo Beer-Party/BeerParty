@@ -71,6 +71,16 @@ final class AuthViewModel: ObservableObject {
     }
   }
 
+  /// Signs the user out on this phone. For screens that have no sign-out code
+  /// of their own; the hub does the same steps itself.
+  func signOut() async throws {
+    // The Lock Screen buttons act as this user with a saved access token. End
+    // them first, so they are gone even when the sign-out request fails.
+    LobbyLiveActivityService().endContext()
+    try await supabase.auth.signOut()
+    await loadInitialSession()
+  }
+
   func refreshProfileState() async {
     guard let userId = userId else {
       profileState = .unknown

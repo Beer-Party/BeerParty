@@ -48,6 +48,7 @@ struct ProfileSetupView: View {
 
   @State private var message: String = ""
   @State private var isLoading: Bool = false
+  @State private var isSigningOut: Bool = false
 
   private let genderOptions = [
     "Male",
@@ -178,6 +179,24 @@ struct ProfileSetupView: View {
           .disabled(isLoading || !canSubmit)
           .listRowInsets(EdgeInsets())
           .listRowBackground(Color.clear)
+        }
+
+        // First-time setup only. Signing in another way than last time (Apple
+        // instead of Google, another address) makes a new, empty account,
+        // which lands here. Without this the only way on was to fill in a
+        // profile for an account nobody wanted.
+        if !isEditingExisting {
+          Section {
+            Button(isSigningOut ? "Signing out..." : "Not the account you meant? Sign out") {
+              Task { await signOut() }
+            }
+            .buttonStyle(.plain)
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(isLoading || isSigningOut ? Color.secondary : AeroTheme.aqua)
+            .frame(maxWidth: .infinity, alignment: .center)
+            .disabled(isLoading || isSigningOut)
+            .listRowBackground(Color.clear)
+          }
         }
       }
       // The Aero look of the hub (issue #71): the rounded typeface, and the
@@ -371,6 +390,20 @@ struct ProfileSetupView: View {
       message = ""
     } catch {
       message = UserFacingError.message(couldNot: "load the photo", error: error)
+    }
+  }
+
+  @MainActor
+  private func signOut() async {
+    isSigningOut = true
+    message = ""
+    defer { isSigningOut = false }
+
+    do {
+      // RootView shows the login screen once the session is gone.
+      try await authVM.signOut()
+    } catch {
+      message = UserFacingError.message(couldNot: "sign out", error: error)
     }
   }
 
