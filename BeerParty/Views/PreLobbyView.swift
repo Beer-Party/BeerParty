@@ -220,12 +220,7 @@ struct PreLobbyView: View {
       Spacer()
 
       if lobby.isActive {
-        Text("ACTIVE")
-          .font(.caption2.bold())
-          .padding(.horizontal, 8)
-          .padding(.vertical, 4)
-          .foregroundStyle(AeroTheme.leaf)
-          .background(AeroTheme.leaf.opacity(0.18), in: Capsule())
+        AeroStatusPill(text: "ACTIVE", isActive: true)
       } else {
         Text(formattedLobbyDate(lobby.createdAt))
           .font(.caption)
