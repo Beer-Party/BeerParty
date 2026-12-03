@@ -172,6 +172,27 @@ applied on 2026-11-26.
     inserting the rows itself.
   - [ ] Step 2 (after step 1b has shipped): a migration that drops
     `lm_insert_self`, `ms_insert_self` and `lobbies_select_active`.
+- [ ] **S12: a client that is not signed in still has rights on every
+  table and can call the database functions.** The app's public key (it is
+  inside the app, so anyone can read it) acts as the role `anon`.
+  `supabase/schema.sql`, section 7, shows `anon` holding INSERT, SELECT,
+  UPDATE and DELETE on all ten tables, and section 4 shows
+  `close_expired_motions`, `is_lobby_member`, `join_lobby(text)` and
+  `create_lobby(text)` callable by `anon`. Today only the row rules stand in
+  the way, and several of them are written "to public" and rely on
+  `auth.uid()` being empty; one loose rule (as `lm_insert_self` was, S11)
+  would then be open to people without an account. `is_lobby_member(lobby,
+  user)` already answers anyone who has two ids whether that user is in that
+  lobby, and `close_expired_motions()` without an argument closes due
+  motions in every lobby for any caller. The app never talks to these
+  tables signed out (login only uses the auth service; the Lock Screen
+  buttons send the user's own token). Fix as a migration file: take all
+  table rights in `public` from `anon`, take EXECUTE on the functions from
+  `anon` and `public` (keep `authenticated`; the row rules call
+  `is_lobby_member` as the signed-in user), and let
+  `close_expired_motions` refuse a caller who is not a member of the lobby
+  it is asked about. Check first, read only, that nothing in the app or the
+  widget sends a request without a user token. Found 2026-11-30.
 
 ## 2. Bugs
 
@@ -474,6 +495,26 @@ applied on 2026-11-26.
   whole millilitres before sending and when reading the form, and cap ABV at
   99.99 (or widen the columns in the migration of B9b). Found 2026-11-26.
   Done 2026-11-29 in the app (`DrinkAmounts`); the columns stay as they are.
+- [ ] **B29: after 24 hours a lobby is closed on some phones and open on
+  others.** `fetchLobbyMetaAndApplyExpiry` in `LobbyBackendService` treats a
+  lobby older than 24 hours as closed and tries to write `is_active =
+  false`. Only the host may write that column
+  (`creator_can_update_own_lobby_is_active`), so on a guest's phone the
+  write changes nothing, the error is swallowed (`try?`) and the screen
+  says "closed" anyway. Until the host happens to open the lobby, the
+  database still calls it open: the hub shows it as "ACTIVE" with its
+  member count, the database still accepts drinks and motions from an older
+  or modified app, and the guest sees "closed" inside and "ACTIVE" outside.
+  When the host does open it, no closing note is written (neither the
+  prefixed row nor `lobby_events`), so no phone knows a closing time: the
+  five hours of "Made it home" and live updates after closing (U12) never
+  start, and nobody sees "lobby closed". Fix in two parts. App: one tested
+  function for "this lobby has run out" (`created_at` plus 24 hours) that
+  also gives that moment as the closing time when there is no note, used by
+  the lobby screen, the hub row and `MadeItHomeWindow`. Database (migration
+  file): a function that closes lobbies older than 24 hours and writes
+  their `lobby_closed` event, run by pg_cron like
+  `clear_stale_member_locations` (an owner schedules it). Found 2026-11-30.
 
 ## 3. Code health
 
@@ -559,6 +600,33 @@ applied on 2026-11-26.
   still open for voting; pull-to-refresh still reloads everything. The
   "poll or not" decision can be a small tested function. Found 2026-11-26.
   Done 2026-11-29 (`LobbyPolling`).
+- [ ] **Q11: `supabase_motions.sql` in the repo root is out of date and
+  unsafe to run again.** It is the original script for the motions tables
+  and still reads "Run this in Supabase SQL editor". It creates
+  `motions_update_member` (every member may change every column of a
+  motion) and the trigger function without `security definer`. Once the
+  migration of S4 step 2 is applied, running this file again would undo it
+  without any error. Everything in it is in `supabase/schema.sql` and the
+  files under `supabase/migrations/`. Delete the file, change the line
+  about it in `README.md` (line 73) to point at `supabase/schema.sql`, and
+  leave the mentions in the logs as they are. Found 2026-11-30.
+- [ ] **Q12 (after S11 step 2): the database has several rules that say
+  the same thing twice.** Rules on a table are joined with "or", so a
+  second, looser rule next to a strict one quietly wins; that is how
+  `lm_insert_self` (S11) went unnoticed. The live list (read 2026-11-30)
+  still has pairs and triples: on `lobbies` three SELECT rules
+  (`lobbies_select_active`, `lobbies_select_creator_or_member`,
+  `lobbies_select_member_or_creator`); on `lobby_members` two INSERT and
+  three SELECT rules; on `member_state` three INSERT and three UPDATE
+  rules (one of the INSERT rules is named "user updates own
+  member_state"); on `lobby_member_bac_params` two each for INSERT, SELECT
+  and UPDATE; on `drinks` two SELECT rules; on `profiles` the owner's
+  SELECT rule in two spellings. One migration file that keeps one rule per
+  table and command (the strictest one that the app still works with) and
+  drops the rest, each drop with a line saying which rule covers it; run
+  against a local database built from `supabase/schema.sql` with the app's
+  queries as checks. Also drop the unused `posts` table's rules, or the
+  table, if an owner agrees (say so in the pull request). Found 2026-11-30.
 
 ## 4. UX
 
@@ -674,3 +742,15 @@ applied on 2026-11-26.
   future, never before the lobby was made) can be a small tested function.
   Found 2026-11-26. Done 2026-11-29 (`DrinkTime`); the form says that a
   drink placed 15 minutes back or more cannot be corrected afterwards.
+- [ ] **U14 `needs-owner`: the four confirmations are asked again at every
+  sign-in.** `LoginView` keeps "I am at least 18" and the three promises
+  only in memory (`@State`). After "Sign Out", after the session has ended
+  by itself, and after reinstalling, a user who has an account must switch
+  all four on again before any sign-in button works. It also means there
+  is no record of when a user agreed. Owner decides between: leave it (the
+  reminder is wanted each time); remember on the phone that they were
+  accepted and show them only once per installation; or save an
+  "accepted at" time in `profiles` (needs a column, so a migration) and ask
+  again only when the text changes. The second is a small change with a
+  tested "must ask" function; the third is the one to pick if the
+  confirmations are meant to count for anything later. Found 2026-11-30.
