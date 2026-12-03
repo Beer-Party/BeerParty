@@ -12,7 +12,6 @@ struct LoginView: View {
   @Environment(\.webAuthenticationSession) private var webAuthenticationSession
   @State private var message: String = ""
   @State private var isLoading: Bool = false
-  @State private var pulse = false
   @State private var isAtLeast18 = false
   @State private var acceptsNoDrinkDrive = false
   @State private var acceptsNoOverintoxicationDanger = false
@@ -24,124 +23,176 @@ struct LoginView: View {
   var body: some View {
     NavigationStack {
       ZStack {
-        LinearGradient(
-          colors: [
-            Color.orange.opacity(0.85),
-            Color.yellow.opacity(0.72),
-            Color.white
-          ],
-          startPoint: .topLeading,
-          endPoint: .bottomTrailing
-        )
-        .ignoresSafeArea()
+        AeroBackground()
 
-        Circle()
-          .fill(Color.white.opacity(0.25))
-          .frame(width: 260, height: 260)
-          .blur(radius: 10)
-          .offset(x: -120, y: -220)
-          .scaleEffect(pulse ? 1.08 : 0.94)
-          .animation(.easeInOut(duration: 2).repeatForever(autoreverses: true), value: pulse)
+        // Scrolls, so the buttons stay reachable on a small phone and with
+        // large text.
+        ScrollView {
+          VStack(spacing: 18) {
+            header
 
-        VStack(spacing: 20) {
-          VStack(alignment: .leading, spacing: 8) {
-            Text("Welcome to Beer Party")
-              .font(.system(size: 38, weight: .heavy, design: .rounded))
-              .frame(maxWidth: .infinity, alignment: .leading)
+            VStack(alignment: .leading, spacing: 12) {
+              featureRow("Live BAC timeline", systemImage: "waveform.path.ecg")
+              featureRow("Real-time lobby map", systemImage: "map.fill")
+              featureRow("Quick drink shortcuts", systemImage: "bolt.fill")
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(16)
+            .aeroCard()
 
-            Text("Track the vibe, watch the BAC curves, and keep the crew in sync.")
-              .font(.body)
-              .foregroundStyle(.black.opacity(0.72))
-              .frame(maxWidth: .infinity, alignment: .leading)
+            confirmations
+
+            signInButtons
+
+            if !message.isEmpty {
+              Text(message)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
           }
-
-          VStack(spacing: 14) {
-            Label("Live BAC timeline", systemImage: "waveform.path.ecg")
-            Label("Real-time lobby map", systemImage: "map.fill")
-            Label("Quick drink shortcuts", systemImage: "bolt.fill")
-          }
-          .font(.subheadline.weight(.semibold))
-          .frame(maxWidth: .infinity, alignment: .leading)
-          .padding(14)
-          .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-
-          VStack(alignment: .leading, spacing: 10) {
-            Toggle("I confirm I am at least 18 years old.", isOn: $isAtLeast18)
-
-            Text("This app does not provide medically accurate information about how intoxicated you are.")
-              .font(.footnote)
-              .foregroundStyle(.secondary)
-
-            Text("Accept the following requirements before using the App:")
-              .font(.footnote.weight(.semibold))
-              .foregroundStyle(.secondary)
-
-            Toggle("1. I will not drink and drive.", isOn: $acceptsNoDrinkDrive)
-              .disabled(!isAtLeast18)
-            Toggle("2. I will not become a danger to myself or others by way of overintoxication.", isOn: $acceptsNoOverintoxicationDanger)
-              .disabled(!isAtLeast18)
-            Toggle("3. I will look after other members within my lobby and ensure their safety.", isOn: $acceptsCareForLobbyMembers)
-              .disabled(!isAtLeast18)
-          }
-          .font(.subheadline)
-          .padding(14)
-          .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-
-          // Apple's own button, so it follows Apple's rules for how it looks.
-          SignInWithAppleButton(.continue) { request in
-            let nonce = AppleSignIn.randomNonce()
-            appleSignInNonce = nonce
-            request.requestedScopes = [.fullName, .email]
-            request.nonce = AppleSignIn.sha256(nonce)
-          } onCompletion: { result in
-            Task { await finishAppleSignIn(result) }
-          }
-          .signInWithAppleButtonStyle(.white)
-          .frame(maxWidth: .infinity)
-          .frame(height: 48)
-          .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-          .disabled(isLoading || !canProceedToLogin)
-          .opacity(canProceedToLogin ? 1 : 0.5)
-
-          Button(isLoading ? "Signing in..." : "Continue with Google") {
-            Task { await signInWithGoogle() }
-          }
-          .frame(maxWidth: .infinity)
-          .padding(.vertical, 4)
-          .buttonStyle(LiquidGlassButtonStyle())
-          .foregroundStyle(.primary)
-          .font(.headline)
-          .disabled(isLoading || !canProceedToLogin)
-
-          // A third way in, for people with neither account: a one-time code
-          // by mail (see `EmailSignInView`). Small, so the screen still fits.
-          Button("Continue with email") {
-            message = ""
-            isShowingEmailSignIn = true
-          }
-          .buttonStyle(.plain)
-          .font(.subheadline.weight(.semibold))
-          .foregroundStyle(.black.opacity(0.72))
-          .underline()
-          .disabled(isLoading || !canProceedToLogin)
-          .opacity(canProceedToLogin ? 1 : 0.5)
-
-          if !message.isEmpty {
-            Text(message)
-              .font(.footnote)
-              .foregroundStyle(.black.opacity(0.72))
-              .frame(maxWidth: .infinity, alignment: .leading)
-          }
+          .padding(20)
         }
-        .padding(20)
       }
+      .fontDesign(.rounded)
       .navigationTitle("Login")
       .navigationBarTitleDisplayMode(.inline)
-      .onAppear {
-        pulse = true
-      }
+      .toolbar(.hidden, for: .navigationBar)
       .sheet(isPresented: $isShowingEmailSignIn) {
         EmailSignInView()
+      }
+    }
+  }
+
+  /// The emblem, the name and one line about the app.
+  private var header: some View {
+    VStack(spacing: 12) {
+      ZStack {
+        Circle()
+          .fill(
+            LinearGradient(
+              colors: [AeroTheme.aqua, AeroTheme.sky],
+              startPoint: .top,
+              endPoint: .bottom
+            )
+          )
+        // The gloss on the upper half, as on the main buttons.
+        Circle()
+          .fill(
+            LinearGradient(
+              colors: [.white.opacity(0.55), .white.opacity(0.05), .clear],
+              startPoint: .top,
+              endPoint: .center
+            )
+          )
+        Circle()
+          .strokeBorder(.white.opacity(0.55), lineWidth: 1)
+        Image(systemName: "mug.fill")
+          .font(.system(size: 38, weight: .semibold))
+          .foregroundStyle(.white)
+          .shadow(color: .black.opacity(0.25), radius: 2, x: 0, y: 1)
+      }
+      .frame(width: 88, height: 88)
+      .shadow(color: AeroTheme.aqua.opacity(0.55), radius: 18, x: 0, y: 6)
+      .accessibilityHidden(true)
+
+      Text("Welcome to Beer Party")
+        .font(.system(size: 32, weight: .heavy, design: .rounded))
+        .multilineTextAlignment(.center)
+
+      Text("Track the vibe, watch the BAC curves, and keep the crew in sync.")
+        .font(.body)
+        .foregroundStyle(.secondary)
+        .multilineTextAlignment(.center)
+    }
+    .frame(maxWidth: .infinity)
+    .padding(.top, 12)
+  }
+
+  private func featureRow(_ title: String, systemImage: String) -> some View {
+    Label {
+      Text(title)
+    } icon: {
+      Image(systemName: systemImage)
+        .foregroundStyle(AeroTheme.aqua)
+    }
+    .font(.subheadline.weight(.semibold))
+  }
+
+  /// The age question and the three promises. Sign-in stays off until all
+  /// four are switched on.
+  private var confirmations: some View {
+    VStack(alignment: .leading, spacing: 12) {
+      Toggle("I confirm I am at least 18 years old.", isOn: $isAtLeast18)
+
+      Text("This app does not provide medically accurate information about how intoxicated you are.")
+        .font(.footnote)
+        .foregroundStyle(.secondary)
+
+      Divider()
+        .overlay(Color.white.opacity(0.14))
+
+      Text("Accept the following requirements before using the App:")
+        .font(.footnote.weight(.semibold))
+        .foregroundStyle(.secondary)
+
+      Toggle("1. I will not drink and drive.", isOn: $acceptsNoDrinkDrive)
+        .disabled(!isAtLeast18)
+      Toggle("2. I will not become a danger to myself or others by way of overintoxication.", isOn: $acceptsNoOverintoxicationDanger)
+        .disabled(!isAtLeast18)
+      Toggle("3. I will look after other members within my lobby and ensure their safety.", isOn: $acceptsCareForLobbyMembers)
+        .disabled(!isAtLeast18)
+    }
+    .font(.subheadline)
+    .tint(AeroTheme.leaf)
+    .padding(16)
+    .aeroCard()
+  }
+
+  private var signInButtons: some View {
+    VStack(spacing: 14) {
+      // Apple's own button, so it follows Apple's rules for how it looks.
+      SignInWithAppleButton(.continue) { request in
+        let nonce = AppleSignIn.randomNonce()
+        appleSignInNonce = nonce
+        request.requestedScopes = [.fullName, .email]
+        request.nonce = AppleSignIn.sha256(nonce)
+      } onCompletion: { result in
+        Task { await finishAppleSignIn(result) }
+      }
+      .signInWithAppleButtonStyle(.white)
+      .frame(maxWidth: .infinity)
+      .frame(height: 48)
+      .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+      .disabled(isLoading || !canProceedToLogin)
+      .opacity(canProceedToLogin ? 1 : 0.5)
+
+      Button(isLoading ? "Signing in..." : "Continue with Google") {
+        Task { await signInWithGoogle() }
+      }
+      .buttonStyle(LiquidGlassButtonStyle())
+      .foregroundStyle(.white)
+      .font(.headline)
+      .disabled(isLoading || !canProceedToLogin)
+      .opacity(canProceedToLogin ? 1 : 0.5)
+
+      // A third way in, for people with neither account: a one-time code
+      // by mail (see `EmailSignInView`).
+      Button("Continue with email") {
+        message = ""
+        isShowingEmailSignIn = true
+      }
+      .buttonStyle(.plain)
+      .font(.subheadline.weight(.semibold))
+      .foregroundStyle(AeroTheme.aqua)
+      .disabled(isLoading || !canProceedToLogin)
+      .opacity(canProceedToLogin ? 1 : 0.5)
+
+      if !canProceedToLogin {
+        Text("Switch on the four confirmations above to sign in.")
+          .font(.footnote)
+          .foregroundStyle(.secondary)
+          .multilineTextAlignment(.center)
       }
     }
   }
