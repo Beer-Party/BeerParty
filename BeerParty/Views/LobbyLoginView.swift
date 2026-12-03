@@ -21,20 +21,6 @@ struct LobbyLoginView: View {
     NavigationStack {
       Form {
         Section {
-          VStack(spacing: 6) {
-            Capsule()
-              .fill(Color.white.opacity(0.5))
-              .frame(width: 42, height: 5)
-
-            Text("Swipe down to close")
-              .font(.caption2)
-              .foregroundStyle(.secondary)
-          }
-          .frame(maxWidth: .infinity)
-          .listRowBackground(Color.clear)
-        }
-
-        Section("Join Lobby") {
           TextField("Your Nickname", text: $nickname)
             .textInputAutocapitalization(.words)
             .autocorrectionDisabled()
@@ -49,7 +35,12 @@ struct LobbyLoginView: View {
           TextField("Invite code", text: $inviteCode)
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
+        } header: {
+          Text("Join Lobby")
+        } footer: {
+          Text("Ask the host for the invite code. Capital and small letters do not matter.")
         }
+        .aeroRows()
 
         if !message.isEmpty {
           Section {
@@ -57,6 +48,7 @@ struct LobbyLoginView: View {
               .font(.footnote)
               .foregroundStyle(.secondary)
           }
+          .aeroRows()
         }
 
         Section {
@@ -64,23 +56,32 @@ struct LobbyLoginView: View {
             Button("Cancel") {
               dismiss()
             }
-            .buttonStyle(.bordered)
-            .tint(.blue)
+            .buttonStyle(LiquidGlassButtonStyle())
+            .foregroundStyle(.white)
             .disabled(isLoading)
 
             Button(isLoading ? "Joining..." : "Join") {
               Task { await joinLobby() }
             }
-            .buttonStyle(.borderedProminent)
-            .tint(.blue)
+            .buttonStyle(AeroGlossButtonStyle())
             .disabled(
               isLoading || trimmedInviteCode.isEmpty || trimmedNickname.isEmpty || nicknameLimitMessage != nil
             )
           }
-          .listRowInsets(EdgeInsets(top: 6, leading: 4, bottom: 6, trailing: 4))
+          .listRowInsets(EdgeInsets())
+          .listRowBackground(Color.clear)
         }
       }
+      // The same look as the hub and the lobby: rounded type, glass rows on
+      // the Aero background.
+      .fontDesign(.rounded)
+      .scrollContentBackground(.hidden)
+      .background {
+        AeroBackground()
+      }
       .navigationTitle("Join Lobby")
+      .navigationBarTitleDisplayMode(.inline)
+      .presentationDragIndicator(.visible)
       .onAppear {
         // Most people use the same nickname every time.
         nickname = LastNickname.prefill(current: nickname, saved: LastNickname.load())

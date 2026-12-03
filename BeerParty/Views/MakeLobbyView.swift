@@ -46,6 +46,7 @@ struct MakeLobbyView: View {
         } footer: {
           Text("Friends join with the invite code. Use at least 4 characters.")
         }
+        .aeroRows()
 
         if !message.isEmpty {
           Section {
@@ -53,6 +54,7 @@ struct MakeLobbyView: View {
               .font(.footnote)
               .foregroundStyle(.secondary)
           }
+          .aeroRows()
         }
 
         Section {
@@ -60,21 +62,30 @@ struct MakeLobbyView: View {
             Button("Cancel") {
               dismiss()
             }
-            .buttonStyle(.bordered)
-            .tint(.blue)
+            .buttonStyle(LiquidGlassButtonStyle())
+            .foregroundStyle(.white)
             .disabled(isLoading)
 
             Button(isLoading ? "Creating..." : "Create") {
               Task { await createLobby() }
             }
-            .buttonStyle(.borderedProminent)
-            .tint(.blue)
+            .buttonStyle(AeroGlossButtonStyle())
             .disabled(isLoading || !canSubmit)
           }
-          .listRowInsets(EdgeInsets(top: 6, leading: 4, bottom: 6, trailing: 4))
+          .listRowInsets(EdgeInsets())
+          .listRowBackground(Color.clear)
         }
       }
+      // The same look as the hub and the lobby: rounded type, glass rows on
+      // the Aero background.
+      .fontDesign(.rounded)
+      .scrollContentBackground(.hidden)
+      .background {
+        AeroBackground()
+      }
       .navigationTitle("Make Lobby")
+      .navigationBarTitleDisplayMode(.inline)
+      .presentationDragIndicator(.visible)
       .onAppear {
         // Most people use the same nickname every time.
         nickname = LastNickname.prefill(current: nickname, saved: LastNickname.load())
