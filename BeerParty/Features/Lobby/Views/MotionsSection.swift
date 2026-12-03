@@ -23,6 +23,15 @@ struct MotionsSection: View {
     NameLimits.message(for: targetText, kind: .motionDestination)
   }
 
+  /// False while a motion is being created, the destination is empty or too
+  /// long, or another motion is still open for voting.
+  private var canCreate: Bool {
+    !isCreating
+      && !targetText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+      && targetLimitMessage == nil
+      && !hasActiveMotion
+  }
+
   var body: some View {
     Section("Motions") {
       if !isLobbyActive {
@@ -45,15 +54,13 @@ struct MotionsSection: View {
           }
         }
 
+        // A glass button like the other secondary actions of the app. The
+        // glass style does not dim by itself, so it is done here.
         Button(isCreating ? "Creating..." : "Create Motion", action: onCreate)
-          .buttonStyle(.borderedProminent)
-          .tint(.indigo)
-          .disabled(
-            isCreating
-              || targetText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-              || targetLimitMessage != nil
-              || hasActiveMotion
-          )
+          .buttonStyle(LiquidGlassButtonStyle())
+          .foregroundStyle(.white)
+          .opacity(canCreate ? 1 : 0.5)
+          .disabled(!canCreate)
 
         if hasActiveMotion {
           Text("One active motion at a time.")
@@ -77,7 +84,7 @@ struct MotionsSection: View {
               if let passed = motion.passed {
                 Text(passed ? "Passed" : "Did not pass")
                   .font(.caption.weight(.semibold))
-                  .foregroundStyle(passed ? .green : .red)
+                  .foregroundStyle(passed ? AeroTheme.leaf : Color.red)
               }
               Text(motion.createdAt, format: .dateTime.hour().minute())
                 .font(.caption2)
