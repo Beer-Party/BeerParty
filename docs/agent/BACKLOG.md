@@ -29,6 +29,9 @@ editor, then tick the line.
   Waiting once its pull request is merged. Run it only when every phone in
   use has an app version from 2026-11-29 or later (it contains #80); an
   older version can then no longer close a motion whose voting time ran out.
+- [ ] `20261204110000_no_rights_for_signed_out_clients.sql` (S12). Waiting
+  once its pull request is merged. Nothing changes for users; it can be run
+  before or after the other files in this list.
 
 `supabase/schema.sql` shows the database as it was after the four files
 applied on 2026-11-26.
@@ -172,7 +175,7 @@ applied on 2026-11-26.
     inserting the rows itself.
   - [ ] Step 2 (after step 1b has shipped): a migration that drops
     `lm_insert_self`, `ms_insert_self` and `lobbies_select_active`.
-- [ ] **S12: a client that is not signed in still has rights on every
+- [x] **S12: a client that is not signed in still has rights on every
   table and can call the database functions.** The app's public key (it is
   inside the app, so anyone can read it) acts as the role `anon`.
   `supabase/schema.sql`, section 7, shows `anon` holding INSERT, SELECT,
@@ -193,6 +196,10 @@ applied on 2026-11-26.
   `close_expired_motions` refuse a caller who is not a member of the lobby
   it is asked about. Check first, read only, that nothing in the app or the
   widget sends a request without a user token. Found 2026-11-30.
+  Written 2026-12-04 as
+  `supabase/migrations/20261204110000_no_rights_for_signed_out_clients.sql`
+  (section 0); `needs-owner` from here, an owner applies it. No app change
+  was needed.
 
 ## 2. Bugs
 
