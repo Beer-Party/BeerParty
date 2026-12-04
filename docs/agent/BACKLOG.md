@@ -515,6 +515,12 @@ applied on 2026-11-26.
   file): a function that closes lobbies older than 24 hours and writes
   their `lobby_closed` event, run by pg_cron like
   `clear_stale_member_locations` (an owner schedules it). Found 2026-11-30.
+  - [x] App, 2026-12-04: `LobbyExpiry` (tested) decides "run out" and gives
+    that moment as the closing time when there is no note; used by the
+    lobby screen, the hub row and, through the closing time, by
+    `MadeItHomeWindow`.
+  - [ ] Database: the migration file with the closing function and its
+    `lobby_closed` event, for an owner to apply and schedule.
 
 ## 3. Code health
 
