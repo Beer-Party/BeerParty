@@ -15,6 +15,14 @@ enum AeroTheme {
   static let sky = Color(red: 0.10, green: 0.48, blue: 0.90)
   /// "Live", "active", good news.
   static let leaf = Color(red: 0.50, green: 0.88, blue: 0.46)
+  /// Actions that end something for everyone or cannot be undone ("Delete
+  /// Lobby"): a warm red that still belongs to the water palette.
+  static let coral = Color(red: 1.00, green: 0.42, blue: 0.46)
+  /// Actions that only concern the user and want a second look ("Leave
+  /// Lobby").
+  static let amber = Color(red: 1.00, green: 0.72, blue: 0.30)
+  /// The end of the evening ("Closing Time"): dusk over the water.
+  static let dusk = Color(red: 0.56, green: 0.50, blue: 1.00)
   /// The two tones of a glossy button, dark enough for white text on top.
   static let buttonTop = Color(red: 0.05, green: 0.52, blue: 0.74)
   static let buttonBottom = Color(red: 0.06, green: 0.36, blue: 0.78)
