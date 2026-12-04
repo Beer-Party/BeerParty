@@ -20,8 +20,11 @@ struct ProfileCheckProgressView: View {
 
 /// Shown when that question got no answer (offline, timeout, server error):
 /// one glass pane with what happened and the glossy button to ask again.
+/// Under it a quiet way out, for someone who would rather sign in again or
+/// use another account than wait.
 struct ProfileCheckFailedView: View {
   let onRetry: () -> Void
+  let onSignOut: () -> Void
 
   var body: some View {
     VStack(spacing: 14) {
@@ -42,6 +45,12 @@ struct ProfileCheckFailedView: View {
       Button("Try again", action: onRetry)
         .buttonStyle(AeroGlossButtonStyle())
         .padding(.top, 6)
+
+      Button("Sign out", action: onSignOut)
+        .font(.footnote.weight(.semibold))
+        .foregroundStyle(AeroTheme.aqua)
+        .buttonStyle(.plain)
+        .padding(.top, 2)
     }
     .padding(24)
     .frame(maxWidth: 420)
