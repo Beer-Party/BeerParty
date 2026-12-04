@@ -8,11 +8,13 @@ final class LocationResendTests: XCTestCase {
 
   private func isDue(
     sharing: Bool = true,
+    allowed: Bool = true,
     hasLocation: Bool = true,
     secondsSinceUpload: TimeInterval?
   ) -> Bool {
     LocationResend.isDue(
       isSharing: sharing,
+      isLocationAllowed: allowed,
       hasLocation: hasLocation,
       lastUploadAt: secondsSinceUpload.map { now.addingTimeInterval(-$0) },
       now: now
@@ -45,6 +47,14 @@ final class LocationResendTests: XCTestCase {
   func testNothingIsSentWhenSharingIsOff() {
     XCTAssertFalse(isDue(sharing: false, secondsSinceUpload: 3600))
     XCTAssertFalse(isDue(sharing: false, secondsSinceUpload: nil))
+  }
+
+  // The user took the location permission away in Settings while sharing
+  // was on. The position from before must not be sent on with a fresh time.
+  func testNothingIsSentOnceLocationAccessIsTakenAway() {
+    XCTAssertFalse(isDue(allowed: false, secondsSinceUpload: 3600))
+    XCTAssertFalse(isDue(allowed: false, secondsSinceUpload: 120))
+    XCTAssertFalse(isDue(allowed: false, secondsSinceUpload: nil))
   }
 
   func testNothingIsSentWithoutAKnownPosition() {
