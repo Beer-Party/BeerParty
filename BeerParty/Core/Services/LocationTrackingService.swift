@@ -20,7 +20,12 @@ final class LocationTrackingService: NSObject, ObservableObject {
     manager.delegate = self
     manager.desiredAccuracy = kCLLocationAccuracyNearestTenMeters
     manager.distanceFilter = 25
-    manager.pausesLocationUpdatesAutomatically = true
+    // Not paused by iOS: after a pause (a member sitting at a table for a
+    // while) iOS does not start the updates again by itself, and nothing in
+    // the app would, so sharing ended there for the night and the walk home
+    // was never shown. The 25-metre filter above already keeps the number of
+    // updates, and uploads, low while nobody moves.
+    manager.pausesLocationUpdatesAutomatically = false
     authorizationStatus = manager.authorizationStatus
   }
 
@@ -58,6 +63,10 @@ final class LocationTrackingService: NSObject, ObservableObject {
       // Keeps wantsTracking, so sharing resumes if permission is given later in
       // Settings while the toggle is still on.
       manager.stopUpdatingLocation()
+      // No updates are coming any more (permission was taken away), so the
+      // last position is no longer "where the member is". Forget it, or the
+      // re-send (LocationResend) would go on uploading it as if it were live.
+      lastLocation = nil
     }
   }
 }
