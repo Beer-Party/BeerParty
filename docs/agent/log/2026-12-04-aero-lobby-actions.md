@@ -32,6 +32,6 @@
   - The second confirming tap on "Closing Time", "Delete Lobby" and "Leave
     Lobby" works as before.
 - Next under #71, for a later run: "Drink History" and "Buddy" are plain
-  text rows; the map pins and the graph's "2h / 5h / all" control are
-  system-styled.
+  text rows; the names under the map pins are bare text on the map, and
+  the graph's "2h / 5h / all" control is the system's own.
 - Backlog: nothing to tick; the work is tracked in issue #71.
