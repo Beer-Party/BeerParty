@@ -272,14 +272,7 @@ enum LobbyEventFeed {
   /// Reads a `timestamptz` as the server sends it, with or without fractions
   /// of a second.
   static func parseTimestamp(_ raw: String) -> Date? {
-    let withFractions = ISO8601DateFormatter()
-    withFractions.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-    if let parsed = withFractions.date(from: raw) {
-      return parsed
-    }
-    let plain = ISO8601DateFormatter()
-    plain.formatOptions = [.withInternetDateTime]
-    return plain.date(from: raw)
+    DatabaseTimestamp.date(from: raw)
   }
 
   /// A time in the form the server compares `created_at` with.

@@ -577,7 +577,7 @@ applied on 2026-11-26.
   is four requests per phone every 30 seconds just for motions. Fetch again
   only when this phone closed a motion or wrote a "motion due" note; the
   "fetch again?" decision can be a small tested function. Found 2026-11-25.
-- [ ] **Q13: the database's timestamps are parsed in five places.** The
+- [x] **Q13: the database's timestamps are parsed in five places.** The
   same "try with fractions of a second, then without" lines are written out
   in `PreLobbyView.parseLobbyTimestamp`, `LobbyOpenState.parseTimestamp`
   (`LockScreenQuickAdd.swift`), `LobbyEventFeed`, `LobbySystemEvent` and
@@ -588,7 +588,8 @@ applied on 2026-11-26.
   without fractions, six digits of fractions, `+00:00` and `Z`, rubbish
   gives nil) in a file that the widget can see too
   (`LockScreenQuickAdd.swift` already is in both targets), and call it from
-  the five places. No behaviour changes. Found 2026-12-01.
+  the five places. No behaviour changes. Found 2026-12-01. Done
+  2026-12-05: `DatabaseTimestamp`.
 - [x] **Q10: a lobby that closed days ago is still polled every 30 seconds.**
   Opening last week's lobby from "Your Lobbies" starts the same timers as a
   live one. The drink, member and location refreshes stop by themselves

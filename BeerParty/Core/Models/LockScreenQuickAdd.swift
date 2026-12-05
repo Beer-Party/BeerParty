@@ -155,7 +155,7 @@ enum LobbyOpenState: Equatable {
 
     guard row.isActive else { return .closed }
 
-    if let createdAt = row.createdAt.flatMap(parseTimestamp),
+    if let createdAt = row.createdAt.flatMap({ DatabaseTimestamp.date(from: $0) }),
        now.timeIntervalSince(createdAt) >= maximumOpenDuration
     {
       return .closed
@@ -172,14 +172,30 @@ enum LobbyOpenState: Equatable {
       case createdAt = "created_at"
     }
   }
+}
 
-  private static func parseTimestamp(_ raw: String) -> Date? {
-    let withFractions = ISO8601DateFormatter()
-    withFractions.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+/// Reads a time as the database sends it (a `timestamptz` column, for example
+/// "2026-11-28T20:15:30.123456+00:00"), with or without fractions of a second.
+/// The one place for this: the app and the Lock Screen buttons both use it.
+enum DatabaseTimestamp {
+  private static let withFractions: ISO8601DateFormatter = {
+    let formatter = ISO8601DateFormatter()
+    formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+    return formatter
+  }()
+
+  private static let withoutFractions: ISO8601DateFormatter = {
+    let formatter = ISO8601DateFormatter()
+    formatter.formatOptions = [.withInternetDateTime]
+    return formatter
+  }()
+
+  /// Nil when the text is not such a time.
+  static func date(from raw: String) -> Date? {
     if let date = withFractions.date(from: raw) {
       return date
     }
-    return ISO8601DateFormatter().date(from: raw)
+    return withoutFractions.date(from: raw)
   }
 }
 

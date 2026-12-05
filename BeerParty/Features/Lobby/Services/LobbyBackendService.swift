@@ -1131,10 +1131,7 @@ struct LobbyBackendService {
 
   // Parses timestamptz strings from Postgres into Date values.
   private func parsePostgresTimestamp(_ raw: String) -> Date? {
-    if let withFractions = Self.iso8601WithFractionalSeconds.date(from: raw) {
-      return withFractions
-    }
-    return Self.iso8601.date(from: raw)
+    DatabaseTimestamp.date(from: raw)
   }
 
   private func motionFromRow(
@@ -1248,12 +1245,6 @@ struct LobbyBackendService {
   private static let iso8601WithFractionalSeconds: ISO8601DateFormatter = {
     let formatter = ISO8601DateFormatter()
     formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-    return formatter
-  }()
-
-  private static let iso8601: ISO8601DateFormatter = {
-    let formatter = ISO8601DateFormatter()
-    formatter.formatOptions = [.withInternetDateTime]
     return formatter
   }()
 
