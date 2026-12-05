@@ -714,7 +714,7 @@ applied on 2026-11-26.
   project settings the agent may not touch (signing, team, bundle id,
   entitlements, deployment target). Human check: turn the phone, nothing
   rotates. Found 2026-12-01.
-- [ ] **U16: VoiceOver cannot tell what the quick-add buttons do.** The
+- [x] **U16: VoiceOver cannot tell what the quick-add buttons do.** The
   four buttons at the top of the lobby screen and on the Lock Screen are
   only an emoji (`quickAddEmojiButton` in `LobbyView`, `quickButton` in
   `BeerPartyWidgetLiveActivity`). VoiceOver reads the emoji's own name:
@@ -726,7 +726,8 @@ applied on 2026-11-26.
   app and widget share; the widget's "Custom" button gets the custom
   drink's name the same way. `LobbyView` should then take its four buttons
   from `QuickAddDrinkPreset.defaults` instead of repeating the numbers.
-  Found 2026-12-01.
+  Found 2026-12-01. Done 2026-12-05; a check with VoiceOver on a phone is
+  still open.
 - [x] **U13: a forgotten drink can only be added as "just now".**
   `insertDrink` always saves `consumed_at` as the moment of the tap, and the
   edit sheet changes name, volume and ABV but not the time. Someone who logs

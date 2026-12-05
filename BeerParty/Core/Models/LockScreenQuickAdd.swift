@@ -18,6 +18,38 @@ struct QuickAddDrinkPreset: Codable, Hashable {
   static let defaults: [QuickAddDrinkPreset] = [.beer, .wine, .shot, .water]
 }
 
+extension QuickAddDrinkPreset {
+  /// The picture on this drink's quick-add button. Nil for a custom drink,
+  /// whose button shows words.
+  var emoji: String? {
+    switch id {
+    case "beer": return "🍺"
+    case "wine": return "🍷"
+    case "shot": return "🥃"
+    case "water": return "💧"
+    default: return nil
+    }
+  }
+
+  /// What VoiceOver reads for this drink's quick-add button, for example
+  /// "Add Beer, 330 millilitres, 5 percent". Without it VoiceOver reads the
+  /// emoji's own name ("beer mug"), with no word that a tap adds a drink at
+  /// once, or how much. A drink without alcohol gets no percent.
+  var accessibilityLabel: String {
+    let unit = volumeMl == 1 ? "millilitre" : "millilitres"
+    var label = "Add \(name), \(Self.spoken(volumeMl)) \(unit)"
+    if abv > 0 {
+      label += ", \(Self.spoken(abv)) percent"
+    }
+    return label
+  }
+
+  /// "330" for 330.0 and "12.5" for 12.5: no ".0" for VoiceOver to read out.
+  private static func spoken(_ value: Double) -> String {
+    String(format: "%g", value)
+  }
+}
+
 /// Why a Lock Screen quick-add action did not work, and the sentence shown for
 /// it. The dialog appears on the Lock Screen, so it says what to do and never
 /// shows a status code or the server's reply.

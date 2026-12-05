@@ -102,9 +102,9 @@ struct BeerPartyWidgetLiveActivity: Widget {
           EmptyView()
         }
       } compactLeading: {
-        quickButton("🍺", .beer)
+        quickButton("🍺", .beer, label: QuickAddDrinkPreset.beer.accessibilityLabel)
       } compactTrailing: {
-        quickButton("💧", .water)
+        quickButton("💧", .water, label: QuickAddDrinkPreset.water.accessibilityLabel)
       } minimal: {
         Image(systemName: "mug.fill")
           .foregroundStyle(LockScreenAero.aqua)
@@ -115,12 +115,13 @@ struct BeerPartyWidgetLiveActivity: Widget {
   @ViewBuilder
   private func quickButtonRow(customPreset: QuickAddDrinkPreset?) -> some View {
     HStack(spacing: 8) {
-      quickButton("🍺", .beer)
-      quickButton("🍷", .wine)
-      quickButton("🥃", .shot)
-      quickButton("💧", .water)
-      if customPreset != nil {
-        quickButton("Custom", .custom)
+      quickButton("🍺", .beer, label: QuickAddDrinkPreset.beer.accessibilityLabel)
+      quickButton("🍷", .wine, label: QuickAddDrinkPreset.wine.accessibilityLabel)
+      quickButton("🥃", .shot, label: QuickAddDrinkPreset.shot.accessibilityLabel)
+      quickButton("💧", .water, label: QuickAddDrinkPreset.water.accessibilityLabel)
+      if let customPreset {
+        // VoiceOver reads the custom drink's own name and amounts.
+        quickButton("Custom", .custom, label: customPreset.accessibilityLabel)
       }
     }
   }
@@ -167,8 +168,9 @@ struct BeerPartyWidgetLiveActivity: Widget {
     }
   }
 
+  /// - Parameter label: what VoiceOver reads instead of the emoji's name.
   @ViewBuilder
-  private func quickButton(_ title: String, _ choice: QuickAddChoice) -> some View {
+  private func quickButton(_ title: String, _ choice: QuickAddChoice, label: String) -> some View {
     if #available(iOS 17.0, *) {
       Button(intent: QuickAddDrinkIntent(preset: choice)) {
         Text(title)
@@ -202,6 +204,7 @@ struct BeerPartyWidgetLiveActivity: Widget {
           )
       }
       .buttonStyle(.plain)
+      .accessibilityLabel(label)
     } else {
       Text(title)
         .font(title.count > 2 ? .caption.weight(.semibold) : .title3.weight(.semibold))
@@ -209,6 +212,7 @@ struct BeerPartyWidgetLiveActivity: Widget {
         .minimumScaleFactor(0.7)
         .frame(minWidth: 52, minHeight: 52)
         .background(Color.white.opacity(0.18), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .accessibilityLabel(label)
     }
   }
 }
