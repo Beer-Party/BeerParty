@@ -8,19 +8,31 @@ import XCTest
 @MainActor
 final class InterfaceOrientationTests: XCTestCase {
 
-  // AuthViewModel is a class of the app, so this is the app's own bundle.
-  private var appInfo: [String: Any] {
-    Bundle(for: AuthViewModel.self).infoDictionary ?? [:]
+  /// The Info.plist as it lies in the built app. `Bundle.infoDictionary`
+  /// leaves out the entries for the kind of device it is not running on, so
+  /// the file itself is read.
+  private func loadAppInfo() throws -> [String: Any] {
+    // AuthViewModel is a class of the app, so this is the app's own bundle.
+    let bundle = Bundle(for: AuthViewModel.self)
+    let url = try XCTUnwrap(
+      bundle.url(forResource: "Info", withExtension: "plist"),
+      "Info.plist is not in the app"
+    )
+    let data = try Data(contentsOf: url)
+    let plist = try PropertyListSerialization.propertyList(from: data, format: nil)
+    return try XCTUnwrap(plist as? [String: Any])
   }
 
-  func testAnIPhoneStaysUpright() {
+  func testAnIPhoneStaysUpright() throws {
+    let appInfo = try loadAppInfo()
     XCTAssertEqual(
       appInfo["UISupportedInterfaceOrientations~iphone"] as? [String],
       ["UIInterfaceOrientationPortrait"]
     )
   }
 
-  func testAnIPadMayStillTurn() {
+  func testAnIPadMayStillTurn() throws {
+    let appInfo = try loadAppInfo()
     let allowed = appInfo["UISupportedInterfaceOrientations~ipad"] as? [String] ?? []
     XCTAssertTrue(allowed.contains("UIInterfaceOrientationLandscapeLeft"))
     XCTAssertTrue(allowed.contains("UIInterfaceOrientationLandscapeRight"))
