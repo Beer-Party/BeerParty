@@ -600,7 +600,7 @@ applied on 2026-11-26.
   still open for voting; pull-to-refresh still reloads everything. The
   "poll or not" decision can be a small tested function. Found 2026-11-26.
   Done 2026-11-29 (`LobbyPolling`).
-- [ ] **Q11: `supabase_motions.sql` in the repo root is out of date and
+- [x] **Q11: `supabase_motions.sql` in the repo root is out of date and
   unsafe to run again.** It is the original script for the motions tables
   and still reads "Run this in Supabase SQL editor". It creates
   `motions_update_member` (every member may change every column of a
@@ -609,7 +609,8 @@ applied on 2026-11-26.
   without any error. Everything in it is in `supabase/schema.sql` and the
   files under `supabase/migrations/`. Delete the file, change the line
   about it in `README.md` (line 73) to point at `supabase/schema.sql`, and
-  leave the mentions in the logs as they are. Found 2026-11-30.
+  leave the mentions in the logs as they are. Found 2026-11-30. Done
+  2026-12-05.
 - [ ] **Q12 (after S11 step 2): the database has several rules that say
   the same thing twice.** Rules on a table are joined with "or", so a
   second, looser rule next to a strict one quietly wins; that is how
