@@ -363,16 +363,7 @@ struct PreLobbyView: View {
   }
 
   private func parseLobbyTimestamp(_ value: String?) -> Date? {
-    guard let value else { return nil }
-    let isoWithFraction = ISO8601DateFormatter()
-    isoWithFraction.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-    if let parsed = isoWithFraction.date(from: value) {
-      return parsed
-    }
-
-    let isoWithoutFraction = ISO8601DateFormatter()
-    isoWithoutFraction.formatOptions = [.withInternetDateTime]
-    return isoWithoutFraction.date(from: value)
+    value.flatMap { DatabaseTimestamp.date(from: $0) }
   }
 
   private func formattedLobbyDate(_ date: Date?) -> String {

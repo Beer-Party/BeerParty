@@ -28,14 +28,7 @@ enum LobbySystemEvent {
     let raw = String(drink.name.dropFirst(LobbyBackendService.lobbyClosedDrinkPrefix.count))
     let isoString = raw.split(separator: "|", maxSplits: 1, omittingEmptySubsequences: false).first.map(String.init) ?? ""
     guard !isoString.isEmpty else { return drink.consumedAt }
-    let isoWithFractions = ISO8601DateFormatter()
-    isoWithFractions.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-    if let parsed = isoWithFractions.date(from: isoString) {
-      return parsed
-    }
-    let iso = ISO8601DateFormatter()
-    iso.formatOptions = [.withInternetDateTime]
-    return iso.date(from: isoString) ?? drink.consumedAt
+    return DatabaseTimestamp.date(from: isoString) ?? drink.consumedAt
   }
 
   /// Where a passed motion sends the lobby, from a "motion due" row, or nil when
