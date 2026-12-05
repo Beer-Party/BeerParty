@@ -489,25 +489,14 @@ struct LobbyView: View {
 
       if isLobbyActive {
         LazyVGrid(columns: quickAddColumns, spacing: 8) {
-          quickAddEmojiButton("🍺") {
-            Task { await addDrink(name: "Beer", volumeMl: 330, abv: 5) }
+          // The same four drinks, with the same amounts, as the Lock Screen
+          // buttons.
+          ForEach(QuickAddDrinkPreset.defaults, id: \.id) { preset in
+            quickAddEmojiButton(preset) {
+              Task { await addDrink(name: preset.name, volumeMl: preset.volumeMl, abv: preset.abv) }
+            }
+            .disabled(isSubmitting || !isLobbyActive)
           }
-          .disabled(isSubmitting || !isLobbyActive)
-
-          quickAddEmojiButton("🍷") {
-            Task { await addDrink(name: "Wine", volumeMl: 150, abv: 12) }
-          }
-          .disabled(isSubmitting || !isLobbyActive)
-
-          quickAddEmojiButton("🥃") {
-            Task { await addDrink(name: "Shot", volumeMl: 44, abv: 40) }
-          }
-          .disabled(isSubmitting || !isLobbyActive)
-
-          quickAddEmojiButton("💧") {
-            Task { await addDrink(name: "Water", volumeMl: 250, abv: 0) }
-          }
-          .disabled(isSubmitting || !isLobbyActive)
         }
         .padding(.horizontal, 14)
         .padding(.top, 6)
@@ -673,14 +662,15 @@ struct LobbyView: View {
     DrinkHistory.canModify(drink, currentUserID: currentUserID, isLobbyActive: isLobbyActive, now: now)
   }
 
-  private func quickAddEmojiButton(_ emoji: String, action: @escaping () -> Void) -> some View {
+  private func quickAddEmojiButton(_ preset: QuickAddDrinkPreset, action: @escaping () -> Void) -> some View {
     Button(action: action) {
-      Text(emoji)
+      Text(preset.emoji ?? preset.name)
         .font(.system(size: 34))
         .frame(maxWidth: .infinity)
         .frame(height: 60)
     }
     .buttonStyle(GlassButtonStyle())
+    .accessibilityLabel(preset.accessibilityLabel)
     .shadow(color: AeroTheme.aqua.opacity(0.25), radius: 8, x: 0, y: 3)
   }
 
