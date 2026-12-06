@@ -19,6 +19,34 @@ struct BuddyComparisonData: Equatable {
     }
     return "You are \(isAhead ? "ahead of" : "behind") \(buddyNickname)."
   }
+
+  /// Where the current user stands, for the sign and the colour next to the
+  /// headline. Level wins over ahead and behind, as in the headline.
+  var standing: BuddyStanding {
+    if isEven {
+      return .level
+    }
+    return isAhead ? .ahead : .behind
+  }
+
+  /// The words under the second number: "standard beers ahead" or "behind".
+  var standardBeerCaption: String {
+    "standard beers \(isAhead ? "ahead" : "behind")"
+  }
+
+  /// The whole comparison as one sentence group, for VoiceOver.
+  var spokenSummary: String {
+    let gap = String(format: "%.2f", bacGap)
+    let beers = String(format: "%.2f", standardBeerGap)
+    return "\(headline) BAC difference \(gap) per mille. About \(beers) \(standardBeerCaption)."
+  }
+}
+
+/// Whether the current user's BAC is above, below or level with the buddy's.
+enum BuddyStanding: Equatable {
+  case ahead
+  case behind
+  case level
 }
 
 enum BuddyComparison {
