@@ -723,7 +723,7 @@ applied on 2026-11-26.
   Done 2026-11-25 (#59, merged), with
   `20261125110000_allow_made_it_home_after_closing.sql` for an owner to
   apply (B5 step 2).
-- [ ] **U15: the phone can be turned sideways, and the lobby screen is not
+- [x] **U15: the phone can be turned sideways, and the lobby screen is not
   made for it.** The project allows landscape on iPhone
   (`INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone` lists both
   landscape directions). The lobby screen pins its four emoji buttons to
