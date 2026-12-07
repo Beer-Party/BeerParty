@@ -12,16 +12,20 @@ enum LocationResend {
   ///
   /// - Parameters:
   ///   - isSharing: sharing is on and the lobby is still live.
+  ///   - isLocationAllowed: iOS still gives this app positions. When the
+  ///     user has taken the permission away in Settings, no new position
+  ///     arrives, and the old one must not be sent on as if it were live.
   ///   - hasLocation: a position is known since sharing was last started.
   ///   - lastUploadAt: when a position was last saved; nil if none was yet
   ///     (for example the first upload failed).
   static func isDue(
     isSharing: Bool,
+    isLocationAllowed: Bool,
     hasLocation: Bool,
     lastUploadAt: Date?,
     now: Date
   ) -> Bool {
-    guard isSharing, hasLocation else { return false }
+    guard isSharing, isLocationAllowed, hasLocation else { return false }
     guard let lastUploadAt else { return true }
     return now.timeIntervalSince(lastUploadAt) >= interval
   }

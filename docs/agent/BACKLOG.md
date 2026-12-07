@@ -480,7 +480,7 @@ applied on 2026-11-26.
   those four tables, and an update rule for a user's own drinks, both for
   drinks limited to the last 15 minutes as the app intends; when a member
   leaves, their votes on open motions should go too. Found 2026-11-26.
-- [ ] **B30: location sharing probably stops for good once a member has
+- [x] **B30: location sharing probably stops for good once a member has
   sat still for a while.** `LocationTrackingService` sets
   `pausesLocationUpdatesAutomatically = true` and no activity type. With
   that setting iOS may pause the updates when the phone has not moved for
@@ -501,7 +501,10 @@ applied on 2026-11-26.
   `locationManagerDidPauseLocationUpdates` and stop the re-send while
   paused. The re-send should in any case stop repeating a position that is
   older than, say, 15 minutes (`LocationResend`, tested). Needs a check on
-  a device over an evening; CI cannot show it. Found 2026-12-01.
+  a device over an evening; CI cannot show it. Found 2026-12-01. Done
+  2026-12-04 (no pause any more); device check over an evening still
+  open. The 15-minute limit on the re-send was left out on purpose: see
+  `docs/agent/log/2026-12-04-location-no-pause.md`.
 - [x] **B28: a drink with half a millilitre or 100 % cannot be saved.**
   `drinks.volume_ml` is an `integer` column and `abv` is `numeric(4,2)`
   (at most 99.99). The app sends both as decimals: "Add Drink" with 33.5 ml,

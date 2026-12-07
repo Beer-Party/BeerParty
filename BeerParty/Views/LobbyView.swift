@@ -1357,6 +1357,10 @@ struct LobbyView: View {
     guard LocationResend.isDue(
       isSharing: currentUserShareForeground && !hasEndedLocationSharing
         && !isSharingPausedAfterHome && shouldContinueLiveUpdates,
+      isLocationAllowed: LocationTrackingPlan.step(
+        wantsTracking: true,
+        status: locationTrackingService.authorizationStatus
+      ) == .start,
       hasLocation: lastLocation != nil,
       lastUploadAt: lastOwnLocationUploadAt,
       now: Date()
