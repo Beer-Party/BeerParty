@@ -138,7 +138,7 @@ applied on 2026-11-26.
   changing the saved profile setting, and say so in the status line ("...
   Your location is no longer shared."). The decision "does sending this stop
   sharing" can be a small tested function. Found 2026-11-26.
-- [ ] **S13: the app has no privacy manifest.** Apple asks every app, and
+- [x] **S13: the app has no privacy manifest.** Apple asks every app, and
   checks the extensions inside it as well, for a file
   `PrivacyInfo.xcprivacy` that names the "required reason" system
   functions it uses and the kinds of data it collects; an
@@ -156,7 +156,9 @@ applied on 2026-11-26.
   only: email address, user id, precise location, photos, and body weight,
   age and gender. An owner compares that list with the privacy answers in
   App Store Connect before the first upload; say so in the pull request.
-  Found 2026-12-01.
+  Found 2026-12-01. Done 2026-12-04; the comparison with App Store Connect
+  is still an owner's to do (list in
+  `docs/agent/log/2026-12-04-privacy-manifest.md`).
 - [ ] **S11: any signed-in user can put themselves into any lobby, without
   the invite code.** The insert policy `lm_insert_self` on `lobby_members`
   only checks `user_id = auth.uid()`: not the invite code, not even whether
