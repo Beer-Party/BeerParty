@@ -10,6 +10,9 @@ Files in `supabase/migrations/` that are merged but not yet run against the live
 project. The agent never applies them. Owner: run the file in the Supabase SQL
 editor, then tick the line.
 
+- [ ] `20261206100000_fix_lobby_events_insert_rule.sql` (B5 step 3c).
+  Waiting once its pull request is merged. Run this one first: until it
+  is applied the database refuses every new row in `lobby_events`.
 - [ ] `20261127120000_join_and_create_lobby_functions.sql` (S11 step 1).
   Waiting once its pull request is merged. It only adds two functions;
   nothing changes for users.
@@ -231,6 +234,15 @@ applied on 2026-11-26.
   - [x] Step 3b, 2026-11-28: the app reads `lobby_events`, and still reads the
     old prefixed rows so phones on the old version keep working
     (`LobbyEventFeed` makes one list of the two, without doubles).
+  - [x] Step 3c, 2026-12-06: found that no row can be added to
+    `lobby_events` at all. The insert rule of
+    `20261125110000_allow_made_it_home_after_closing.sql` reads its own
+    table, and Postgres refuses every insert with "infinite recursion
+    detected in policy"; the table is empty and the app has been running on
+    the old prefixed rows alone. Fix written as
+    `supabase/migrations/20261206100000_fix_lobby_events_insert_rule.sql`
+    (section 0); an owner applies it. Step 4 must wait until that is done
+    and rows have been seen to arrive.
   - [ ] Step 4 (after step 3 has shipped): stop reading the prefixed rows and
     delete them (migration).
 - [x] **B6: a decimal comma is rejected.** `LobbyView` parses volume and ABV with
