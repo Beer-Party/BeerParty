@@ -825,7 +825,14 @@ struct LobbyView: View {
         incoming: LobbyEventFeed.notices(fromDrinkRows: payload.drinks)
           + LobbyEventFeed.notices(fromEvents: lobbyEvents)
       ).all
-      lobbyClosedAt = LobbyEventFeed.closedAt(in: systemNotices)
+      // A lobby that ran out after 24 hours has no closing note: it closed
+      // at the moment it ran out.
+      lobbyClosedAt = LobbyExpiry.closedAt(
+        note: LobbyEventFeed.closedAt(in: systemNotices),
+        isOpen: meta.isActive,
+        createdAt: meta.createdAt,
+        now: Date()
+      )
       drinks = payload.drinks.filter { !isSystemEvent($0) }
       bacParamsByUserId = payload.bacParamsByUserId
       lastDrinkCursor = payload.drinks.map(\.consumedAt).max() ?? Date()
@@ -992,7 +999,14 @@ struct LobbyView: View {
       isLobbyActive = meta.isActive
       if wasActive && !meta.isActive {
         if lobbyClosedAt == nil {
-          lobbyClosedAt = Date()
+          // Seen closing while the screen was open. When it ran out, that
+          // moment is the closing time on every phone; otherwise now.
+          lobbyClosedAt = LobbyExpiry.closedAt(
+            note: nil,
+            isOpen: false,
+            createdAt: meta.createdAt,
+            now: Date()
+          ) ?? Date()
         }
         isCloseArmed = false
         clearCloseArmTask?.cancel()

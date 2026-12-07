@@ -329,12 +329,20 @@ struct PreLobbyView: View {
         .value
       let countsByLobbyID = Dictionary(grouping: memberRows, by: \.lobbyID).mapValues(\.count)
 
-      let loaded = lobbies.map { lobby in
-        LobbyListItem(
+      let now = Date()
+      let loaded = lobbies.map { lobby -> LobbyListItem in
+        let createdAt = parseLobbyTimestamp(lobby.createdAtRaw)
+        return LobbyListItem(
           destination: LobbyDestination(lobbyID: lobby.id, lobbyName: lobby.name),
-          isActive: lobby.isActive,
+          // After 24 hours the lobby is over, also while the database still
+          // says "open" (only the host's phone can change that).
+          isActive: LobbyExpiry.isOpen(
+            isActiveInDatabase: lobby.isActive,
+            createdAt: createdAt,
+            now: now
+          ),
           memberCount: countsByLobbyID[lobby.id] ?? 1,
-          createdAt: parseLobbyTimestamp(lobby.createdAtRaw)
+          createdAt: createdAt
         )
       }
       memberLobbies = LobbyListItem.afterReload(shown: memberLobbies, loaded: loaded)

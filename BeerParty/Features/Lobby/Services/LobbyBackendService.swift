@@ -409,10 +409,10 @@ struct LobbyBackendService {
       throw LobbyLifecycleError.lobbyNotFound
     }
 
-    if row.isActive,
-       let createdAt = row.createdAt.flatMap(parsePostgresTimestamp),
-       Date().timeIntervalSince(createdAt) >= 24 * 3600
-    {
+    let createdAt = row.createdAt.flatMap(parsePostgresTimestamp)
+    if row.isActive, LobbyExpiry.hasRunOut(createdAt: createdAt, now: Date()) {
+      // Only the host's phone may write this; on a guest's phone the write
+      // changes nothing and the lobby counts as closed here all the same.
       let update = LobbyActiveUpdateRequest(isActive: false)
       try? await supabase
         .from("lobbies")
@@ -425,7 +425,7 @@ struct LobbyBackendService {
     return LobbyMeta(
       lobbyID: row.id,
       createdBy: row.createdBy,
-      createdAt: row.createdAt.flatMap(parsePostgresTimestamp),
+      createdAt: createdAt,
       isActive: row.isActive
     )
   }
