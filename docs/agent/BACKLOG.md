@@ -566,6 +566,14 @@ applied on 2026-11-26.
   - [x] Part 11, 2026-11-30: the "Lobby Actions" section is its own view,
     `LobbyActionsSection`; which buttons it shows, their words and when they
     are off moved to `LobbyActions`, with unit tests.
+  - [x] Part 12, 2026-12-01: the header (name, status, invite code) is its
+    own view, `LobbyHeaderSection`. View code only, so no new unit tests.
+  - [x] Part 13, 2026-12-02: the "Active Motion" pane is its own view,
+    `ActiveMotionSection`. View code only, so no new unit tests.
+  - [x] Part 14, 2026-12-05: the "Member Map" section (map, pins, re-centre
+    button and the two sharing switches) is its own view,
+    `MemberMapSection`. View code only, so no new unit tests. Left: the
+    graph, and the state and loading code (a view model).
 - [x] **Q3: fetch member avatars in one query.** `fetchLobbyAnalytics` and
   `fetchMemberLocations` run one `profiles` request per member, the second one every
   20 seconds. Done 2026-11-16.
