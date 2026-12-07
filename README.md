@@ -70,7 +70,8 @@ lobby.
   (tables, functions, triggers, access rules, storage rules), taken by reading
   the project. It is for reading and review; do not run it. It goes out of
   date when a new migration is applied, until it is taken again.
-  `supabase_motions.sql` is the older, original script for the motions tables.
+  The motions tables are in it too; the original script for them
+  (`supabase_motions.sql`) was removed because it is out of date.
 - **Migrations** live in `supabase/migrations/`. Nothing applies them
   automatically: an owner runs each new file in the Supabase SQL editor after
   its pull request is merged. `docs/agent/BACKLOG.md` lists the ones still
