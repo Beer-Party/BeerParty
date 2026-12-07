@@ -14,9 +14,16 @@ struct RootView: View {
         case .complete:
           PreLobbyView()
         case .checkFailed:
-          ProfileCheckFailedView {
-            Task { await authVM.refreshProfileState() }
-          }
+          ProfileCheckFailedView(
+            onRetry: {
+              Task { await authVM.refreshProfileState() }
+            },
+            onSignOut: {
+              // Nothing to report when it fails: the screen stays, with
+              // "Try again" and "Sign out" both still there.
+              Task { try? await authVM.signOut() }
+            }
+          )
         }
       } else {
         LoginView()
