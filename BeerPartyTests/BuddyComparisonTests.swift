@@ -103,4 +103,41 @@ final class BuddyComparisonTests: XCTestCase {
       "You and Sam are neck-and-neck."
     )
   }
+
+  // MARK: - The sign next to the headline and the words under the numbers
+
+  func testStandingFollowsTheHeadline() throws {
+    XCTAssertEqual(try XCTUnwrap(compare(myBAC: 0.9, buddyBAC: 0.4)).standing, .ahead)
+    XCTAssertEqual(try XCTUnwrap(compare(myBAC: 0.4, buddyBAC: 0.9)).standing, .behind)
+  }
+
+  // Level wins in both directions, also when the buddy is a hair ahead.
+  func testStandingIsLevelForAnEvenPair() throws {
+    XCTAssertEqual(try XCTUnwrap(compare(myBAC: 0.502, buddyBAC: 0.5)).standing, .level)
+    XCTAssertEqual(try XCTUnwrap(compare(myBAC: 0.5, buddyBAC: 0.502)).standing, .level)
+  }
+
+  func testStandardBeerCaptionSaysAheadOrBehind() throws {
+    XCTAssertEqual(
+      try XCTUnwrap(compare(myBAC: 0.9, buddyBAC: 0.4)).standardBeerCaption,
+      "standard beers ahead"
+    )
+    XCTAssertEqual(
+      try XCTUnwrap(compare(myBAC: 0.4, buddyBAC: 0.9)).standardBeerCaption,
+      "standard beers behind"
+    )
+  }
+
+  func testSpokenSummaryHoldsTheHeadlineAndBothNumbers() {
+    let data = BuddyComparisonData(
+      buddyNickname: "Sam",
+      bacGap: 0.25,
+      standardBeerGap: 1.5,
+      isAhead: false
+    )
+    XCTAssertEqual(
+      data.spokenSummary,
+      "You are behind Sam. BAC difference 0.25 per mille. About 1.50 standard beers behind."
+    )
+  }
 }
