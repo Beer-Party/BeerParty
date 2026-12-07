@@ -20,6 +20,9 @@ editor, then tick the line.
 - [x] `20261115110000_create_lobby_events.sql` and
   `20261125110000_allow_made_it_home_after_closing.sql` (B5 step 2, U12).
   Applied 2026-11-26.
+- [ ] `20261206110000_close_run_out_lobbies.sql` (B29, database part).
+  Waiting once its pull request is merged. After running the file, also
+  run the `cron.schedule` lines at its end once (every 15 minutes).
 - [ ] `20261127110000_drinks_volume_abv_limits.sql` (B9b). Waiting once its
   pull request is merged.
 - [ ] `20261129110000_leave_lobby_and_own_drink_rules.sql` (B27). Waiting
