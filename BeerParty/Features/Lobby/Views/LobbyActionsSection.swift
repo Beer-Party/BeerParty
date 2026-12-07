@@ -15,10 +15,19 @@ struct LobbyActionsSection: View {
           // Once is enough: every further send would announce it again on
           // every phone in the lobby.
           Label(MadeItHomeOnce.sentLine, systemImage: "checkmark.circle.fill")
-            .font(.headline)
-            .foregroundStyle(.green)
+            .font(.system(.headline, design: .rounded))
+            .foregroundStyle(AeroTheme.leaf)
             .frame(maxWidth: .infinity)
             .frame(height: 56)
+            .background(
+              AeroTheme.leaf.opacity(0.14),
+              in: RoundedRectangle(cornerRadius: 14, style: .continuous)
+            )
+            .overlay(
+              RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .strokeBorder(AeroTheme.leaf.opacity(0.40), lineWidth: 1)
+            )
+            .padding(.horizontal, 18)
         }
 
         ForEach(LobbyActions.items(for: state), id: \.kind) { item in
@@ -29,13 +38,15 @@ struct LobbyActionsSection: View {
     }
   }
 
-  /// The colour each action glows in.
+  /// The colour each action glows in, from the theme: the good news in the
+  /// app's own aqua, the end of the evening in dusk, and the two that take
+  /// something away in the warm tones.
   private func glow(for kind: LobbyActions.Kind) -> Color {
     switch kind {
-    case .madeItHome: return .blue
-    case .closingTime: return .purple
-    case .deleteLobby: return .red
-    case .leaveLobby: return .orange
+    case .madeItHome: return AeroTheme.aqua
+    case .closingTime: return AeroTheme.dusk
+    case .deleteLobby: return AeroTheme.coral
+    case .leaveLobby: return AeroTheme.amber
     }
   }
 
@@ -53,9 +64,18 @@ struct LobbyActionsSection: View {
         .frame(height: 56)
     }
     .buttonStyle(LiquidGlassButtonStyle())
-    .background(tint.opacity(0.30), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+    .background(
+      // Tinted glass, the colour stronger at the top and fading downwards,
+      // as on the theme's main button.
+      LinearGradient(
+        colors: [tint.opacity(0.42), tint.opacity(0.20)],
+        startPoint: .top,
+        endPoint: .bottom
+      ),
+      in: RoundedRectangle(cornerRadius: 14, style: .continuous)
+    )
     .padding(.horizontal, 18)
-    .shadow(color: tint.opacity(0.40), radius: 8, x: 0, y: 0)
+    .shadow(color: tint.opacity(0.35), radius: 8, x: 0, y: 0)
     .opacity(item.isDisabled ? 0.45 : 1)
     .disabled(item.isDisabled)
   }
