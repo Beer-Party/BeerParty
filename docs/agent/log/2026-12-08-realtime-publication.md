@@ -44,7 +44,7 @@
   changes, and to whom. That is step 2's device check. CI only confirms
   that the app still builds; it does not run SQL.
 - State of the live project today (catalogs only): active, not paused.
-  None of the eight files waiting in section 0 has been applied yet (the
+  None of the seven files waiting in section 0 has been applied yet (the
   new functions, rules and limits they would create are not there).
 - Human must do:
   - Run the file in the Supabase SQL editor. It does not depend on the
