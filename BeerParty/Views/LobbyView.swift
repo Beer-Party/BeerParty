@@ -35,12 +35,9 @@ struct LobbyView: View {
   @State private var isRevealingInviteCode: Bool = false
   @State private var hideInviteCodeTask: Task<Void, Never>?
   @State private var isLifecycleActionLoading: Bool = false
-  @State private var isDeleteArmed: Bool = false
-  @State private var isCloseArmed: Bool = false
-  @State private var clearDeleteArmTask: Task<Void, Never>?
-  @State private var clearCloseArmTask: Task<Void, Never>?
-  @State private var isLeaveArmed: Bool = false
-  @State private var clearLeaveArmTask: Task<Void, Never>?
+  // The first of the two taps that closing, deleting and leaving ask for.
+  @State private var confirmation = TwoTapConfirmation()
+  @State private var clearArmTask: Task<Void, Never>?
   @State private var mapPosition: MapCameraPosition = .region(
     MKCoordinateRegion(
       center: CLLocationCoordinate2D(latitude: 37.7749, longitude: -122.4194),
@@ -373,9 +370,9 @@ struct LobbyView: View {
             isSendingMadeItHome: isSendingMadeItHome,
             canSendMadeItHome: canSendMadeItHome,
             isLifecycleActionLoading: isLifecycleActionLoading,
-            isCloseArmed: isCloseArmed,
-            isDeleteArmed: isDeleteArmed,
-            isLeaveArmed: isLeaveArmed
+            isCloseArmed: confirmation.isArmed(.closingTime),
+            isDeleteArmed: confirmation.isArmed(.deleteLobby),
+            isLeaveArmed: confirmation.isArmed(.leaveLobby)
           ),
           onAction: { kind in
             Task {
@@ -543,12 +540,9 @@ struct LobbyView: View {
     .onDisappear {
       hideInviteCodeTask?.cancel()
       hideInviteCodeTask = nil
-      clearDeleteArmTask?.cancel()
-      clearDeleteArmTask = nil
-      clearCloseArmTask?.cancel()
-      clearCloseArmTask = nil
-      clearLeaveArmTask?.cancel()
-      clearLeaveArmTask = nil
+      clearArmTask?.cancel()
+      clearArmTask = nil
+      confirmation.reset()
       endLocationSharing()
     }
   }
@@ -993,9 +987,7 @@ struct LobbyView: View {
             now: Date()
           ) ?? Date()
         }
-        isCloseArmed = false
-        clearCloseArmTask?.cancel()
-        clearCloseArmTask = nil
+        confirmation.disarm(.closingTime)
         liveActivityService.endContext()
         isQuickAddWidgetEnabled = false
         statusMessage = "Lobby closed. Drinking is disabled."
@@ -1527,49 +1519,40 @@ struct LobbyView: View {
   }
 
   @MainActor
-  private func closeLobbyWithTwoStepConfirmation() async {
-    if !isCloseArmed {
-      isCloseArmed = true
-      statusMessage = "Tap 'Confirm Closing Time' within 8 seconds to close the lobby."
-      clearCloseArmTask?.cancel()
-      clearCloseArmTask = Task {
-        try? await Task.sleep(nanoseconds: 8_000_000_000)
+  // One tap on "Closing Time", "Delete Lobby" or "Leave Lobby". True when it
+  // was the confirming second tap; after a first tap the prompt is shown and
+  // the button goes back to normal by itself (see `TwoTapConfirmation`).
+  private func isConfirmingTap(on kind: LobbyActions.Kind) -> Bool {
+    switch confirmation.tap(kind) {
+    case .confirmed:
+      clearArmTask?.cancel()
+      clearArmTask = nil
+      return true
+    case .armed(let prompt, let arming):
+      statusMessage = prompt
+      clearArmTask?.cancel()
+      clearArmTask = Task {
+        try? await Task.sleep(nanoseconds: UInt64(TwoTapConfirmation.window * 1_000_000_000))
         if !Task.isCancelled {
           await MainActor.run {
-            isCloseArmed = false
+            confirmation.expire(arming: arming)
           }
         }
       }
-      return
+      return false
     }
+  }
 
-    isCloseArmed = false
-    clearCloseArmTask?.cancel()
-    clearCloseArmTask = nil
+  @MainActor
+  private func closeLobbyWithTwoStepConfirmation() async {
+    guard isConfirmingTap(on: .closingTime) else { return }
     await closeLobby()
   }
 
   @MainActor
   // Requires two taps to leave: leaving deletes the drinks this member logged here.
   private func leaveLobbyWithTwoStepConfirmation() async {
-    if !isLeaveArmed {
-      isLeaveArmed = true
-      statusMessage = "Leaving removes the drinks you logged in this lobby. Tap 'Confirm Leave Lobby' within 8 seconds to leave."
-      clearLeaveArmTask?.cancel()
-      clearLeaveArmTask = Task {
-        try? await Task.sleep(nanoseconds: 8_000_000_000)
-        if !Task.isCancelled {
-          await MainActor.run {
-            isLeaveArmed = false
-          }
-        }
-      }
-      return
-    }
-
-    isLeaveArmed = false
-    clearLeaveArmTask?.cancel()
-    clearLeaveArmTask = nil
+    guard isConfirmingTap(on: .leaveLobby) else { return }
     await leaveLobby()
   }
 
@@ -1592,20 +1575,7 @@ struct LobbyView: View {
   @MainActor
   // Requires two taps to delete a lobby and all associated lobby data.
   private func deleteLobbyWithTwoStepConfirmation() async {
-    if !isDeleteArmed {
-      isDeleteArmed = true
-      statusMessage = "Tap 'Confirm Delete Lobby' within 8 seconds to delete permanently."
-      clearDeleteArmTask?.cancel()
-      clearDeleteArmTask = Task {
-        try? await Task.sleep(nanoseconds: 8_000_000_000)
-        if !Task.isCancelled {
-          await MainActor.run {
-            isDeleteArmed = false
-          }
-        }
-      }
-      return
-    }
+    guard isConfirmingTap(on: .deleteLobby) else { return }
 
     isLifecycleActionLoading = true
     defer { isLifecycleActionLoading = false }
@@ -1614,9 +1584,6 @@ struct LobbyView: View {
       try await backendCoordinator.deleteLobby(lobbyID: lobbyID)
       liveActivityService.endContext()
       isQuickAddWidgetEnabled = false
-      isDeleteArmed = false
-      clearDeleteArmTask?.cancel()
-      clearDeleteArmTask = nil
       dismiss()
     } catch {
       statusMessage = UserFacingError.message(couldNot: "delete the lobby", error: error)

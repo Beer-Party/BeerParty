@@ -592,6 +592,10 @@ applied on 2026-11-26.
     button and the two sharing switches) is its own view,
     `MemberMapSection`. View code only, so no new unit tests. Left: the
     graph, and the state and loading code (a view model).
+  - [x] Part 15, 2026-12-08: the two taps that "Closing Time", "Delete
+    Lobby" and "Leave Lobby" ask for moved to `TwoTapConfirmation`, with
+    unit tests; six `@State` properties became two. Left as before: the
+    graph, and the state and loading code.
 - [x] **Q3: fetch member avatars in one query.** `fetchLobbyAnalytics` and
   `fetchMemberLocations` run one `profiles` request per member, the second one every
   20 seconds. Done 2026-11-16.
