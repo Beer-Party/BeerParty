@@ -11,27 +11,6 @@ import MapKit
 import CoreLocation
 
 struct LobbyView: View {
-  private enum BACTimeframe: String, CaseIterable, Identifiable {
-    case past2Hours = "2h"
-    case past5Hours = "5h"
-    case all = "All"
-
-    var id: Self { self }
-
-    var label: String { rawValue }
-
-    var duration: TimeInterval? {
-      switch self {
-      case .past2Hours:
-        return 2 * 60 * 60
-      case .past5Hours:
-        return 5 * 60 * 60
-      case .all:
-        return nil
-      }
-    }
-  }
-
   let lobbyID: UUID
   let lobbyName: String
   @Environment(\.dismiss) private var dismiss
@@ -191,12 +170,17 @@ struct LobbyView: View {
             Text("No drinks recorded yet.")
               .foregroundStyle(.secondary)
           } else {
-            Picker("Timeframe", selection: $selectedTimeframe) {
-              ForEach(BACTimeframe.allCases) { timeframe in
-                Text(timeframe.label).tag(timeframe)
-              }
-            }
-            .pickerStyle(.segmented)
+            AeroSegmentedControl<BACTimeframe>(
+              title: "Timeframe",
+              options: BACTimeframe.allCases.map { timeframe in
+                AeroSegmentedControl<BACTimeframe>.Option(
+                  value: timeframe,
+                  label: timeframe.label,
+                  spokenLabel: timeframe.spokenLabel
+                )
+              },
+              selection: $selectedTimeframe
+            )
             .onChange(of: selectedTimeframe) { _, _ in
               customVisibleDuration = nil
               inspectedPoint = nil
