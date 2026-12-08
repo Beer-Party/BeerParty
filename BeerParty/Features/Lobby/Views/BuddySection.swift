@@ -90,34 +90,9 @@ struct BuddySection: View {
     )
   }
 
-  /// A small glossy bubble with a symbol, made like the theme's main button.
+  /// The theme's small glossy bubble with a symbol.
   private func bubble(symbol: String, tone: Color) -> some View {
-    ZStack {
-      Circle()
-        .fill(
-          LinearGradient(
-            colors: [tone, AeroTheme.buttonBottom],
-            startPoint: .top,
-            endPoint: .bottom
-          )
-        )
-      // The gloss on the upper half.
-      Circle()
-        .fill(
-          LinearGradient(
-            colors: [.white.opacity(0.50), .white.opacity(0.05), .clear],
-            startPoint: .top,
-            endPoint: .center
-          )
-        )
-      Circle()
-        .strokeBorder(.white.opacity(0.45), lineWidth: 1)
-      Image(systemName: symbol)
-        .font(.caption.weight(.bold))
-        .foregroundStyle(.white)
-    }
-    .frame(width: 30, height: 30)
-    .accessibilityHidden(true)
+    AeroBubble(symbol: symbol, tone: tone)
   }
 
   /// Aqua for ahead and behind alike (neither is "good"), green for level.

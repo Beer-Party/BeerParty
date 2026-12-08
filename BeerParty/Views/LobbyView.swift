@@ -340,6 +340,7 @@ struct LobbyView: View {
         MemberMapSection(
           isAppActive: scenePhase == .active,
           rows: visibleLocationRows,
+          currentUserID: currentUserID,
           mapPosition: $mapPosition,
           sharesInForeground: $currentUserShareForeground,
           sharesInBackground: $currentUserShareBackground,
