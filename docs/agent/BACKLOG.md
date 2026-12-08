@@ -38,6 +38,10 @@ editor, then tick the line.
 - [ ] `20261204110000_no_rights_for_signed_out_clients.sql` (S12). Waiting
   once its pull request is merged. Nothing changes for users; it can be run
   before or after the other files in this list.
+- [ ] `20261208110000_realtime_for_drinks_events_motions.sql` (Q8 step 1).
+  Waiting once its pull request is merged. Nothing changes for users until
+  an app version listens; it can be run before or after the other files in
+  this list.
 
 `supabase/schema.sql` shows the database as it was after the four files
 applied on 2026-11-26.
@@ -615,6 +619,27 @@ applied on 2026-11-26.
   with setup steps (`Secrets.xcconfig`, Supabase). Done 2026-11-15.
 - [ ] **Q8: replace polling with Supabase Realtime** for drinks, motions and
   locations (after S1).
+  - [x] Step 1, 2026-12-08: the database side, as
+    `supabase/migrations/20261208110000_realtime_for_drinks_events_motions.sql`
+    (section 0); `needs-owner` from here, an owner applies it. It puts
+    `drinks`, `lobby_events` and `motions` into the publication that
+    Realtime listens to (it was empty). Locations, the member list and the
+    votes stay on the timers on purpose: Realtime sends the key of every
+    deleted row to every listener, and for those tables the key contains
+    the user's id (see the file and
+    `docs/agent/log/2026-12-08-realtime-publication.md`).
+  - [ ] Step 2 (after an owner has applied that file): while the lobby
+    screen is open, the app listens for changes in `drinks`,
+    `lobby_events` and `motions` of its lobby and then runs the refresh it
+    already has (`reloadAllDrinksIfNeeded`, `refreshNewDrinksIfNeeded`,
+    `refreshMotionsIfNeeded`), at most once every few seconds. The change
+    is only a signal; the rows are still read the usual way, so nothing
+    new has to be decoded. "Which refresh for which table, and not more
+    often than" as a small tested function.
+  - [ ] Step 3 (after step 2 has shipped and been seen to work on two
+    phones): make the 30-second timer slower for what step 2 covers (for
+    example two minutes), keeping it as the fallback for a dropped
+    connection.
 - [x] **Q9: the motions are fetched twice every 30 seconds.**
   `refreshMotionsIfNeeded` loads motions and votes (two requests), then
   `resolveAndNotifyMotionsIfNeeded` always loads both again, also when no
