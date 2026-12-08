@@ -518,6 +518,21 @@ applied on 2026-11-26.
   2026-12-04 (no pause any more); device check over an evening still
   open. The 15-minute limit on the re-send was left out on purpose: see
   `docs/agent/log/2026-12-04-location-no-pause.md`.
+- [x] **B31: a photo from the camera is uploaded three times too wide,
+  and is often refused as "too large".** `ProfileImageService.resize`
+  makes the photo at most 720 wide, but draws it with
+  `UIGraphicsImageRenderer(size:)`, which uses the screen's scale (3 on
+  current iPhones): a 4032 x 3024 camera photo comes out 2160 x 1620
+  pixels, nine times the data meant. `normalizeForUpload` then lowers the
+  JPEG quality in four steps down to 0.46 and gives up if the file is
+  still above 300 KB, with "Image is too large. Please pick a smaller
+  photo.", which a detailed photo of that size often is; the user cannot
+  pick a "smaller" one. Photos that do pass are uploaded, and loaded by
+  every phone in the lobby for each pin and each line of "Live BAC", at
+  nine times the size needed. Draw at scale 1, with a test that a
+  4000 x 3000 photo comes out at most 720 pixels on its longest side and
+  under the limit. Found and done 2026-12-08; a check with a real camera
+  photo on a phone is still open.
 - [x] **B28: a drink with half a millilitre or 100 % cannot be saved.**
   `drinks.volume_ml` is an `integer` column and `abv` is `numeric(4,2)`
   (at most 99.99). The app sends both as decimals: "Add Drink" with 33.5 ml,

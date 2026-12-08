@@ -21,6 +21,9 @@ enum ProfileImageError: LocalizedError {
 
 struct ProfileImageService {
   static let maxProfileImageBytes = 300 * 1024
+  /// The longest side of an uploaded photo, in pixels. It is shown at 32 to
+  /// about 100 points, so this is enough for every screen.
+  static let maxProfileImageSide: CGFloat = 720
   private let bucketName = "profile_pics"
 
   func normalizeForUpload(_ rawData: Data) throws -> Data {
@@ -28,8 +31,7 @@ struct ProfileImageService {
       throw ProfileImageError.invalidImageData
     }
 
-    let maxDimension: CGFloat = 720
-    let resized = resize(image: image, maxDimension: maxDimension)
+    let resized = resize(image: image, maxDimension: Self.maxProfileImageSide)
 
     var quality: CGFloat = 0.82
     while quality >= 0.35 {
@@ -88,9 +90,17 @@ struct ProfileImageService {
     guard longestSide > maxDimension else { return image }
 
     let scale = maxDimension / longestSide
-    let targetSize = CGSize(width: originalSize.width * scale, height: originalSize.height * scale)
+    let targetSize = CGSize(
+      width: (originalSize.width * scale).rounded(),
+      height: (originalSize.height * scale).rounded()
+    )
 
-    let renderer = UIGraphicsImageRenderer(size: targetSize)
+    // One pixel per point, so the target size is the size of the file. Left
+    // to itself the renderer uses the screen's scale: on a current iPhone a
+    // "720" photo came out 2160 pixels wide, nine times the data.
+    let format = UIGraphicsImageRendererFormat()
+    format.scale = 1
+    let renderer = UIGraphicsImageRenderer(size: targetSize, format: format)
     return renderer.image { _ in
       image.draw(in: CGRect(origin: .zero, size: targetSize))
     }
