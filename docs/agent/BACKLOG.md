@@ -212,6 +212,27 @@ applied on 2026-11-26.
   `supabase/migrations/20261204110000_no_rights_for_signed_out_clients.sql`
   (section 0); `needs-owner` from here, an owner applies it. No app change
   was needed.
+- [ ] **S14: the BAC that every phone uploads is read by nobody, and
+  each upload makes an old map position look fresh.**
+  `syncCurrentUserBACIfNeeded` writes the user's BAC to
+  `member_state.bac_estimate` every five minutes and after every drink
+  added, changed or deleted (`upsertMemberBAC`). Nothing reads that
+  column: every phone works the BAC out from the drinks, and the only
+  read of `member_state` asks for `user_id,lat,lng,updated_at`. Two
+  things follow. The write also sets `updated_at`, and that same column
+  is the age of the member's position: the map shows a pin while it is
+  under five minutes old, and the database clears positions by it
+  (`clear_stale_member_locations`). So when a position was left in the
+  row (location switched off in iOS Settings, "Allow Once" run out, or
+  the clearing on switch-off failed without signal; it is a `try?`),
+  each drink logged puts the member back on everyone's map at the old
+  place for five minutes and pushes the server's clearing back. And each
+  member's level of drunkenness is kept on the server, readable by the
+  lobby, for no purpose. First step, no decision needed: stop sending
+  `updated_at` with the BAC write, so only a position write says "this
+  position is fresh" (`MemberStateRequestTests` then expects three
+  fields). Second step `needs-owner`: stop uploading the BAC at all,
+  unless something on the server is planned to use it. Found 2026-12-08.
 
 ## 2. Bugs
 
@@ -565,8 +586,62 @@ applied on 2026-11-26.
     that moment as the closing time when there is no note; used by the
     lobby screen, the hub row and, through the closing time, by
     `MadeItHomeWindow`.
-  - [ ] Database: the migration file with the closing function and its
-    `lobby_closed` event, for an owner to apply and schedule.
+  - [x] Database, 2026-12-06: written as
+    `supabase/migrations/20261206110000_close_run_out_lobbies.sql`
+    (section 0); `needs-owner` from here, an owner applies it and
+    schedules the job.
+- [ ] **B32: when voting time is over, the vote buttons stay and every tap
+  fails.** A motion whose `voting_closes_at` has passed keeps `status =
+  'active'` until some phone with the lobby screen open asks the database to
+  close it (`close_expired_motions`; no scheduled job does). The database
+  already refuses a vote then: both vote rules demand `voting_closes_at >
+  now()`. But the Lock Screen only reads `status` (`MotionVotingState.from`,
+  B22), finds "active", sends the vote and answers "Couldn't send your vote.
+  Please try again." on every tap, for as long as all phones stay locked. In
+  the app the "Aye" and "Neigh" buttons of `ActiveMotionSection` are only
+  off while a vote is being sent, so for up to 30 seconds after closing time
+  a tap gives "Couldn't submit your vote", and the line "Voting closes ..."
+  starts counting upwards. Read `status,voting_closes_at` on the Lock Screen
+  and let `MotionVotingState` answer "over" when the time has passed (it
+  then hides the buttons and says "Voting on this motion is over."); in the
+  app, switch the two buttons off and say "Voting is over. Counting..." from
+  that moment. Both decisions are small tested functions
+  (`MotionVotingStateTests` exists). Found 2026-12-08.
+- [ ] **B33: adding a drink can make this phone miss a friend's "Made it
+  home".** The 30-second refresh asks for rows newer than `lastDrinkCursor`.
+  After the user's own "Add Drink", `addDrink` sets that cursor to the
+  newest drink shown, which is the one just added. A "Made it home", "lobby
+  closed" or "motion due" row that another phone wrote in the seconds
+  between this phone's last refresh and its own drink is then older than the
+  cursor and is never asked for. The two-minute full reload does fetch it,
+  but throws the system rows away (`fetched.filter { !isSystemEvent($0) }`)
+  without announcing them. So Ben, who logs a beer ten seconds after Anna
+  sent "Made it home", never sees her message. Today these prefixed rows are
+  the only way events travel (`lobby_events` takes no rows until B5 step 3c
+  is applied); afterwards the gap remains for events from phones on older
+  versions. Fix: in `reloadAllDrinksIfNeeded`, hand the fetched system rows
+  to `announceNewSystemNotices` (`LobbyEventFeed.merge` already drops what
+  was seen before, so nothing is said twice), and do not move the cursor
+  forward on an own insert; "the cursor after an own drink" as a small
+  tested function. Found 2026-12-08.
+- [ ] **B34: Lock Screen quick add says "activated" when nothing was
+  started, and can show another lobby's name.** `LobbyLiveActivityService`
+  starts the activity with `try?` and never asks
+  `ActivityAuthorizationInfo().areActivitiesEnabled`, and
+  `setQuickAddWidgetEnabled` always ends with "Widget quick add activated."
+  With Live Activities switched off for the app in Settings, the switch goes
+  on, the message says "activated" and the Lock Screen stays empty. Second:
+  when an activity exists, it is reused whatever lobby it was made for
+  (`activities.first`); its lobby name cannot change, so after switching
+  quick add on in lobby B the Lock Screen still says "A" while the buttons
+  add drinks to B. Third: closing, leaving or deleting lobby A calls
+  `endContext()` without looking whose buttons they are and removes B's
+  (only `handleLobbyGone` checks). Fix: ask whether activities are allowed
+  and, if not, put the switch back and say where to allow them; end an
+  activity of another lobby and start a new one; give the other
+  `endContext()` calls the check that `handleLobbyGone` has. "Reuse, replace
+  or refuse" as a small tested function. Needs a device; CI cannot show the
+  Lock Screen. Found 2026-12-08.
 
 ## 3. Code health
 
@@ -842,3 +917,13 @@ applied on 2026-11-26.
   again only when the text changes. The second is a small change with a
   tested "must ask" function; the third is the one to pick if the
   confirmations are meant to count for anything later. Found 2026-11-30.
+- [ ] **U17: closing the Google sign-in sheet shows a developer's note.**
+  `LoginView.readableAuthError` answers a cancelled web sign-in with
+  "Authentication was canceled. If this happened automatically, check
+  callback URL config in Supabase and Google.", shown as "Google sign-in
+  failed: ...". A user who taps "Continue with Google" and then closes
+  the sheet has not failed at anything and can do nothing about a
+  callback URL. Apple's button next to it already treats closing the
+  sheet as no error (`AppleSignIn.isCancellation`). Do the same for
+  Google: no message after a cancel, with the "was this a cancel" check
+  as a small tested function. Found 2026-12-08.
