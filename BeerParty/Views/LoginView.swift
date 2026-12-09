@@ -12,10 +12,11 @@ struct LoginView: View {
   @Environment(\.webAuthenticationSession) private var webAuthenticationSession
   @State private var message: String = ""
   @State private var isLoading: Bool = false
-  @State private var isAtLeast18 = false
-  @State private var acceptsNoDrinkDrive = false
-  @State private var acceptsNoOverintoxicationDanger = false
-  @State private var acceptsCareForLobbyMembers = false
+  /// True once the user has said they are an adult and has made the three
+  /// promises of the slideshow (`RequirementsTourView`). Kept only while the
+  /// app runs, as the four switches before it were (backlog item U14).
+  @State private var hasAcceptedRequirements = false
+  @State private var isShowingRequirements = false
   /// The nonce of the Apple sign-in that is under way (see `AppleSignIn`).
   @State private var appleSignInNonce: String?
   @State private var isShowingEmailSignIn = false
@@ -40,9 +41,11 @@ struct LoginView: View {
             .padding(16)
             .aeroCard()
 
-            confirmations
-
-            signInButtons
+            if hasAcceptedRequirements {
+              signInButtons
+            } else {
+              getStarted
+            }
 
             if !message.isEmpty {
               Text(message)
@@ -60,6 +63,13 @@ struct LoginView: View {
       .toolbar(.hidden, for: .navigationBar)
       .sheet(isPresented: $isShowingEmailSignIn) {
         EmailSignInView()
+      }
+      .fullScreenCover(isPresented: $isShowingRequirements) {
+        RequirementsTourView {
+          withAnimation(.easeInOut(duration: 0.3)) {
+            hasAcceptedRequirements = true
+          }
+        }
       }
     }
   }
@@ -119,38 +129,36 @@ struct LoginView: View {
     .font(.subheadline.weight(.semibold))
   }
 
-  /// The age question and the three promises. Sign-in stays off until all
-  /// four are switched on.
-  private var confirmations: some View {
-    VStack(alignment: .leading, spacing: 12) {
-      Toggle("I confirm I am at least 18 years old.", isOn: $isAtLeast18)
+  /// What stands in place of the sign-in buttons at first: the age question
+  /// as one button. It opens the slideshow with the three promises; the
+  /// sign-in buttons appear when the last one is made.
+  private var getStarted: some View {
+    VStack(spacing: 12) {
+      Button("I'm 18 or older. Get started") {
+        message = ""
+        isShowingRequirements = true
+      }
+      .buttonStyle(AeroGlossButtonStyle())
+      .font(.headline)
 
-      Text("This app does not provide medically accurate information about how intoxicated you are.")
-        .font(.footnote)
-        .foregroundStyle(.secondary)
-
-      Divider()
-        .overlay(Color.white.opacity(0.14))
-
-      Text("Accept the following requirements before using the App:")
+      Text("Three short promises first, then you sign in.")
         .font(.footnote.weight(.semibold))
         .foregroundStyle(.secondary)
+        .multilineTextAlignment(.center)
 
-      Toggle("1. I will not drink and drive.", isOn: $acceptsNoDrinkDrive)
-        .disabled(!isAtLeast18)
-      Toggle("2. I will not become a danger to myself or others by way of overintoxication.", isOn: $acceptsNoOverintoxicationDanger)
-        .disabled(!isAtLeast18)
-      Toggle("3. I will look after other members within my lobby and ensure their safety.", isOn: $acceptsCareForLobbyMembers)
-        .disabled(!isAtLeast18)
+      Text(RequirementsTour.disclaimer)
+        .font(.caption)
+        .foregroundStyle(.secondary)
+        .multilineTextAlignment(.center)
     }
-    .font(.subheadline)
-    .tint(AeroTheme.leaf)
-    .padding(16)
-    .aeroCard()
   }
 
   private var signInButtons: some View {
     VStack(spacing: 14) {
+      Label("Promises made. Choose how to sign in.", systemImage: "checkmark.seal.fill")
+        .font(.footnote.weight(.semibold))
+        .foregroundStyle(AeroTheme.aqua)
+
       // Apple's own button, so it follows Apple's rules for how it looks.
       SignInWithAppleButton(.continue) { request in
         let nonce = AppleSignIn.randomNonce()
@@ -164,8 +172,7 @@ struct LoginView: View {
       .frame(maxWidth: .infinity)
       .frame(height: 48)
       .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-      .disabled(isLoading || !canProceedToLogin)
-      .opacity(canProceedToLogin ? 1 : 0.5)
+      .disabled(isLoading)
 
       Button(isLoading ? "Signing in..." : "Continue with Google") {
         Task { await signInWithGoogle() }
@@ -173,8 +180,7 @@ struct LoginView: View {
       .buttonStyle(LiquidGlassButtonStyle())
       .foregroundStyle(.white)
       .font(.headline)
-      .disabled(isLoading || !canProceedToLogin)
-      .opacity(canProceedToLogin ? 1 : 0.5)
+      .disabled(isLoading)
 
       // A third way in, for people with neither account: a one-time code
       // by mail (see `EmailSignInView`).
@@ -185,15 +191,7 @@ struct LoginView: View {
       .buttonStyle(.plain)
       .font(.subheadline.weight(.semibold))
       .foregroundStyle(AeroTheme.aqua)
-      .disabled(isLoading || !canProceedToLogin)
-      .opacity(canProceedToLogin ? 1 : 0.5)
-
-      if !canProceedToLogin {
-        Text("Switch on the four confirmations above to sign in.")
-          .font(.footnote)
-          .foregroundStyle(.secondary)
-          .multilineTextAlignment(.center)
-      }
+      .disabled(isLoading)
     }
   }
 
@@ -259,13 +257,6 @@ struct LoginView: View {
         message = "Apple sign-in failed: \(UserFacingError.message(couldNot: "sign in", error: error))"
       }
     }
-  }
-
-  private var canProceedToLogin: Bool {
-    isAtLeast18
-      && acceptsNoDrinkDrive
-      && acceptsNoOverintoxicationDanger
-      && acceptsCareForLobbyMembers
   }
 
   private func readableAuthError(_ error: Error) -> String {
