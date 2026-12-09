@@ -43,3 +43,7 @@
   - On a new account: choose a photo, tap "Remove this photo": the
     grey placeholder is back. Choose the same photo again: it appears.
 - Backlog: nothing to tick; the work is tracked in issue #127.
+- CI, first run: failed. `UserFacingErrorTests` pins the wording of the
+  app's own errors and still expected "Image is too large. Please pick
+  a smaller photo." The new tests passed. The expected text is now the
+  new wording.

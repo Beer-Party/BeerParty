@@ -58,7 +58,7 @@ final class UserFacingErrorTests: XCTestCase {
     )
     XCTAssertEqual(
       UserFacingError.message(couldNot: "upload your profile photo", error: ProfileImageError.imageTooLarge),
-      "Image is too large. Please pick a smaller photo."
+      "This photo could not be made small enough. Please choose a different one."
     )
   }
 }
