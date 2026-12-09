@@ -318,6 +318,30 @@ final class LobbyEventFeedTests: XCTestCase {
     XCTAssertEqual(announcement(eventOnly, nicknames: [anna: "  "]), .madeItHome(nickname: "Member"))
   }
 
+  // B33: the two-minute full reload hands over every prefixed row of the
+  // lobby. Only the one the 30-second refresh skipped is new.
+  func testAFullReloadAnnouncesOnlyTheRowThatWasMissed() {
+    let seenBefore = homeRow(ben, nickname: "Ben", at: 10)
+    let missed = homeRow(anna, at: 300)
+    let known = merge(rows: [seenBefore]).all
+
+    let result = merge(known: known, rows: [seenBefore, missed])
+
+    XCTAssertEqual(result.all.count, 2)
+    XCTAssertEqual(result.fresh.map(\.drinkRowId), [missed.id])
+    XCTAssertEqual(announcement(result.fresh), .madeItHome(nickname: "Anna"))
+  }
+
+  func testAFullReloadWithNothingMissedSaysNothing() {
+    let rows = [homeRow(ben, nickname: "Ben", at: 10), closedRow(anna, at: 600)]
+    let known = merge(rows: rows).all
+
+    let result = merge(known: known, rows: rows)
+
+    XCTAssertTrue(result.fresh.isEmpty)
+    XCTAssertNil(announcement(result.fresh))
+  }
+
   func testTheLatestOfSeveralIsAnnounced() {
     let fresh = merge(rows: [homeRow(ben, nickname: "Ben", at: 30), homeRow(anna, at: 10)]).fresh
     XCTAssertEqual(announcement(fresh), .madeItHome(nickname: "Ben"))

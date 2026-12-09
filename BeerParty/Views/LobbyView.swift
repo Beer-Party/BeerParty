@@ -712,7 +712,12 @@ struct LobbyView: View {
 
       drinks.append(insertedDrink)
       drinks.sort { $0.consumedAt < $1.consumedAt }
-      lastDrinkCursor = drinks.map(\.consumedAt).max()
+      // Not moved up to the new drink: rows other phones wrote since the
+      // last refresh would be skipped (B33).
+      lastDrinkCursor = DrinkListReload.cursorAfterOwnInsert(
+        current: lastDrinkCursor,
+        inserted: insertedDrink
+      )
 
       if name == drinkDraft.trimmedName {
         drinkDraft = DrinkDraft()
@@ -956,6 +961,10 @@ struct LobbyView: View {
     let shownBefore = drinks
     do {
       let fetched = try await backendCoordinator.fetchAllDrinks(lobbyID: lobbyID)
+      // "Made it home", "lobby closed" and "motion due" rows that the
+      // 30-second refresh skipped are said now. What was seen before is not
+      // said again (LobbyEventFeed.merge).
+      announceNewSystemNotices(LobbyEventFeed.notices(fromDrinkRows: fetched))
       guard !isDrinkMutationInFlight else { return }
       guard let reloaded = DrinkListReload.reloadedList(
         shownBefore: shownBefore,

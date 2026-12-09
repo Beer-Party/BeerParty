@@ -35,6 +35,17 @@ enum DrinkListReload {
     return fetched.filter { knownIDs.insert($0.id).inserted }
   }
 
+  /// Where the 30-second refresh goes on asking from after this phone has
+  /// added a drink of its own: where it was. The new drink must not move it
+  /// up, because a row another phone wrote in the seconds before (a friend's
+  /// "Made it home", for example) is older than the new drink and would
+  /// never be asked for. The next refresh then brings the own drink again;
+  /// `drinksNotShown` drops it. Only without any cursor does the new drink
+  /// become one.
+  static func cursorAfterOwnInsert(current: Date?, inserted: LobbyDrink) -> Date? {
+    current ?? inserted.consumedAt
+  }
+
   // Same drinks with the same details; the order of drinks logged at the same
   // instant does not matter.
   private static func sameDrinks(_ lhs: [LobbyDrink], _ rhs: [LobbyDrink]) -> Bool {
