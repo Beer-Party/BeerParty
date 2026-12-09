@@ -606,9 +606,7 @@ applied on 2026-11-26.
   then hides the buttons and says "Voting on this motion is over."); in the
   app, switch the two buttons off and say "Voting is over. Counting..." from
   that moment. Both decisions are small tested functions
-  (`MotionVotingStateTests` exists). Found 2026-12-08. Done 2026-12-09
-  as described; the Lock Screen keeps showing the two buttons until one is
-  tapped (only an answer to a tap can take them away).
+  (`MotionVotingStateTests` exists). Found 2026-12-08.
 - [ ] **B33: adding a drink can make this phone miss a friend's "Made it
   home".** The 30-second refresh asks for rows newer than `lastDrinkCursor`.
   After the user's own "Add Drink", `addDrink` sets that cursor to the
