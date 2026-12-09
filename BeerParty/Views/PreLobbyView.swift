@@ -231,12 +231,22 @@ struct PreLobbyView: View {
     .padding(.vertical, 10)
     .background(
       RoundedRectangle(cornerRadius: 14, style: .continuous)
-        .fill(lobby.isActive ? AeroTheme.aqua.opacity(0.16) : Color.white.opacity(0.05))
-        .overlay(
-          RoundedRectangle(cornerRadius: 14, style: .continuous)
-            .stroke(lobby.isActive ? AeroTheme.aqua.opacity(0.75) : Color.white.opacity(0.12), lineWidth: lobby.isActive ? 1.2 : 1)
+        // No outline: an open lobby is a pane of aqua light with a glow, a
+        // past one a faint pane.
+        .fill(
+          lobby.isActive
+            ? LinearGradient(
+              colors: [AeroTheme.aqua.opacity(0.30), AeroTheme.sky.opacity(0.16)],
+              startPoint: .topLeading,
+              endPoint: .bottomTrailing
+            )
+            : LinearGradient(
+              colors: [Color.white.opacity(0.07), Color.white.opacity(0.07)],
+              startPoint: .top,
+              endPoint: .bottom
+            )
         )
-        .shadow(color: lobby.isActive ? AeroTheme.aqua.opacity(0.35) : .clear, radius: lobby.isActive ? 8 : 0, x: 0, y: 0)
+        .shadow(color: lobby.isActive ? AeroTheme.aqua.opacity(0.30) : .clear, radius: lobby.isActive ? 10 : 0, x: 0, y: 0)
     )
   }
 
