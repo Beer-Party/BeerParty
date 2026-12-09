@@ -91,10 +91,22 @@ struct ProfileSetupView: View {
               .font(.footnote.weight(.semibold))
               .foregroundStyle(AeroTheme.aqua)
 
-            Text("Max image size: 300 KB. Photos are compressed automatically.")
+            Text("Any photo works. It is made smaller before it is saved.")
               .font(.caption)
               .foregroundStyle(.secondary)
               .multilineTextAlignment(.center)
+
+            // A way back after choosing: to the saved picture, or to none.
+            if selectedPhotoData != nil {
+              Button(ProfilePhotoChoice.removeTitle(hasSavedPhoto: profilePicURL != nil)) {
+                removeChosenPhoto()
+              }
+              .buttonStyle(.plain)
+              .font(.footnote.weight(.semibold))
+              .foregroundStyle(AeroTheme.amber)
+              .padding(.top, 2)
+              .disabled(isLoading)
+            }
           }
           .frame(maxWidth: .infinity)
           .padding(.vertical, 6)
@@ -381,6 +393,9 @@ struct ProfileSetupView: View {
 
   @MainActor
   private func loadSelectedPhoto(item: PhotosPickerItem) async {
+    // The picker is emptied again whatever happens, so that the same photo
+    // can be chosen a second time (after "remove", or after a failed read).
+    defer { selectedPhotoItem = nil }
     do {
       guard let data = try await item.loadTransferable(type: Data.self) else {
         message = "Could not read the selected photo."
@@ -391,6 +406,15 @@ struct ProfileSetupView: View {
     } catch {
       message = UserFacingError.message(couldNot: "load the photo", error: error)
     }
+  }
+
+  /// Forgets the photo that was chosen but not saved yet, and any message
+  /// about it. The picture shown is again the saved one, or the placeholder.
+  @MainActor
+  private func removeChosenPhoto() {
+    selectedPhotoData = nil
+    selectedPhotoItem = nil
+    message = ""
   }
 
   @MainActor
