@@ -206,9 +206,10 @@ struct CastMotionVoteIntent: LiveActivityIntent {
       return .result(dialog: "No active motion to vote on.")
     }
 
-    // A locked phone keeps the buttons after the motion has been decided, and a
-    // vote would still be written. Ask first; without an answer, carry on as
-    // before.
+    // A locked phone keeps the buttons after the motion has been decided or
+    // its voting time has run out; the database then refuses the vote, and
+    // "try again" would be the wrong advice. Ask first; without an answer,
+    // carry on as before.
     if await motionVotingState(context: context, motionID: motionID) == .over {
       await hideVoteButtons(context: context)
       return .result(dialog: "\(MotionVotingState.overMessage)")
@@ -241,7 +242,7 @@ struct CastMotionVoteIntent: LiveActivityIntent {
       return .unknown
     }
     components.queryItems = [
-      URLQueryItem(name: "select", value: "status"),
+      URLQueryItem(name: "select", value: MotionVotingState.selectColumns),
       URLQueryItem(name: "id", value: "eq.\(motionID.uuidString)")
     ]
     guard let url = components.url else {

@@ -135,15 +135,30 @@ struct LobbyQuickAddContext: Codable {
 /// would otherwise take away.
 enum MotionVotingState: Equatable {
   case open
-  /// The motion has been decided, or it is gone together with its lobby.
+  /// The motion has been decided, its voting time has run out, or it is gone
+  /// together with its lobby.
   case over
   /// No answer: offline, sign-in expired, or a reply that could not be read.
   case unknown
 
   static let overMessage = "Voting on this motion is over."
+  /// Shown in the app between the end of the voting time and the result.
+  static let countingMessage = "Voting is over. Counting..."
+  /// The columns the Lock Screen asks for.
+  static let selectColumns = "status,voting_closes_at"
 
-  /// Reads the answer to `GET /rest/v1/motions?select=status&id=eq.<motion id>`.
-  static func from(statusCode: Int, body: Data) -> MotionVotingState {
+  /// True from the moment the voting time ends. The database refuses every
+  /// vote from then on, also while the motion still says "active" (it stays
+  /// so until a phone with the lobby open asks for the count).
+  static func isTimeUp(closesAt: Date, now: Date) -> Bool {
+    now >= closesAt
+  }
+
+  /// Reads the answer to
+  /// `GET /rest/v1/motions?select=status,voting_closes_at&id=eq.<motion id>`.
+  /// An "active" motion whose voting time has passed is over. Without a
+  /// readable time the status alone decides, as before.
+  static func from(statusCode: Int, body: Data, now: Date = Date()) -> MotionVotingState {
     guard (200..<300).contains(statusCode),
           let rows = try? JSONDecoder().decode([Row].self, from: body)
     else {
@@ -151,11 +166,23 @@ enum MotionVotingState: Equatable {
     }
 
     guard let row = rows.first else { return .over }
-    return row.status == "active" ? .open : .over
+    guard row.status == "active" else { return .over }
+    if let closesAt = row.votingClosesAt.flatMap({ DatabaseTimestamp.date(from: $0) }),
+       isTimeUp(closesAt: closesAt, now: now)
+    {
+      return .over
+    }
+    return .open
   }
 
   private struct Row: Decodable {
     let status: String
+    let votingClosesAt: String?
+
+    enum CodingKeys: String, CodingKey {
+      case status
+      case votingClosesAt = "voting_closes_at"
+    }
   }
 }
 

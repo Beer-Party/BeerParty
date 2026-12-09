@@ -590,7 +590,7 @@ applied on 2026-11-26.
     `supabase/migrations/20261206110000_close_run_out_lobbies.sql`
     (section 0); `needs-owner` from here, an owner applies it and
     schedules the job.
-- [ ] **B32: when voting time is over, the vote buttons stay and every tap
+- [x] **B32: when voting time is over, the vote buttons stay and every tap
   fails.** A motion whose `voting_closes_at` has passed keeps `status =
   'active'` until some phone with the lobby screen open asks the database to
   close it (`close_expired_motions`; no scheduled job does). The database
@@ -606,7 +606,9 @@ applied on 2026-11-26.
   then hides the buttons and says "Voting on this motion is over."); in the
   app, switch the two buttons off and say "Voting is over. Counting..." from
   that moment. Both decisions are small tested functions
-  (`MotionVotingStateTests` exists). Found 2026-12-08.
+  (`MotionVotingStateTests` exists). Found 2026-12-08. Done 2026-12-09
+  as described; the Lock Screen keeps showing the two buttons until one is
+  tapped (only an answer to a tap can take them away).
 - [ ] **B33: adding a drink can make this phone miss a friend's "Made it
   home".** The 30-second refresh asks for rows newer than `lastDrinkCursor`.
   After the user's own "Add Drink", `addDrink` sets that cursor to the

@@ -26,30 +26,45 @@ struct ActiveMotionSection: View {
         Text("Proposed by \(motion.proposerNickname)")
           .font(.footnote)
           .foregroundStyle(.secondary)
-        Text("Voting closes \(motion.votingClosesAt, style: .relative) or when all members vote.")
-          .font(.footnote)
-          .foregroundStyle(.secondary)
-        Text("Aye: \(motion.ayeCount) • Neigh: \(motion.neighCount)")
-          .font(.footnote.monospacedDigit())
-          .foregroundStyle(.secondary)
+        // Looks at the clock once a second: the voting time ends between two
+        // of the lobby screen's refreshes (they are 30 seconds apart), and the
+        // database refuses a vote from that moment on.
+        TimelineView(.periodic(from: .now, by: 1)) { timeline in
+          let timeIsUp = MotionVotingState.isTimeUp(closesAt: motion.votingClosesAt, now: timeline.date)
 
-        if hasVoted {
-          Text("You already voted.")
-            .font(.subheadline.weight(.semibold))
-            .foregroundStyle(AeroTheme.leaf)
-        } else {
-          HStack(spacing: 12) {
-            Button(voteInFlightID == motion.id ? "Voting..." : "Aye 🏴‍☠️") {
-              onVote(.aye)
+          VStack(alignment: .leading, spacing: 10) {
+            if timeIsUp {
+              Text(MotionVotingState.countingMessage)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+            } else {
+              Text("Voting closes \(motion.votingClosesAt, style: .relative) or when all members vote.")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
             }
-            .buttonStyle(AeroGlossButtonStyle())
-            .disabled(voteInFlightID != nil)
+            Text("Aye: \(motion.ayeCount) • Neigh: \(motion.neighCount)")
+              .font(.footnote.monospacedDigit())
+              .foregroundStyle(.secondary)
 
-            Button(voteInFlightID == motion.id ? "Voting..." : "Neigh 🐴") {
-              onVote(.neigh)
+            if hasVoted {
+              Text("You already voted.")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(AeroTheme.leaf)
+            } else {
+              HStack(spacing: 12) {
+                Button(voteInFlightID == motion.id ? "Voting..." : "Aye 🏴‍☠️") {
+                  onVote(.aye)
+                }
+                .buttonStyle(AeroGlossButtonStyle())
+                .disabled(voteInFlightID != nil || timeIsUp)
+
+                Button(voteInFlightID == motion.id ? "Voting..." : "Neigh 🐴") {
+                  onVote(.neigh)
+                }
+                .buttonStyle(LiquidGlassButtonStyle())
+                .disabled(voteInFlightID != nil || timeIsUp)
+              }
             }
-            .buttonStyle(LiquidGlassButtonStyle())
-            .disabled(voteInFlightID != nil)
           }
         }
       }
