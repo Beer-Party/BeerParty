@@ -1109,18 +1109,17 @@ struct LobbyBackendService {
     }
   }
 
-  // Writes the user's latest BAC estimate into member_state.
+  // Writes the user's latest BAC estimate into member_state. The row's
+  // updated_at is left alone: it is the age of the position (S14).
   func upsertMemberBAC(
     lobbyID: UUID,
     userID: UUID,
-    bac: Double,
-    timestamp: Date
+    bac: Double
   ) async throws {
     let request = UpsertMemberBACRequest(
       lobbyId: lobbyID,
       userId: userID,
-      bacEstimate: bac,
-      updatedAt: timestamp
+      bacEstimate: bac
     )
 
     try await supabase

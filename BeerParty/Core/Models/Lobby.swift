@@ -102,17 +102,20 @@ struct UpdateMemberLocationRequest: Encodable {
 
 /// The member's current BAC for `member_state`. The column is `bac_estimate`
 /// (see `supabase/schema.sql`).
+///
+/// It carries no `updated_at` on purpose. That column is the age of the
+/// member's position: the map shows a pin while it is fresh, and the database
+/// clears positions by it. Only a write of the position may renew it;
+/// otherwise every drink logged would make an old position look new (S14).
 struct UpsertMemberBACRequest: Encodable {
   let lobbyId: UUID
   let userId: UUID
   let bacEstimate: Double
-  let updatedAt: Date
 
   enum CodingKeys: String, CodingKey {
     case lobbyId = "lobby_id"
     case userId = "user_id"
     case bacEstimate = "bac_estimate"
-    case updatedAt = "updated_at"
   }
 }
 

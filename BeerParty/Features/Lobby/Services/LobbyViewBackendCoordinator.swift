@@ -128,12 +128,11 @@ struct LobbyViewBackendCoordinator {
     )
   }
 
-  func upsertMemberBAC(lobbyID: UUID, userID: UUID, bac: Double, timestamp: Date) async throws {
+  func upsertMemberBAC(lobbyID: UUID, userID: UUID, bac: Double) async throws {
     try await backendService.upsertMemberBAC(
       lobbyID: lobbyID,
       userID: userID,
-      bac: bac,
-      timestamp: timestamp
+      bac: bac
     )
   }
 

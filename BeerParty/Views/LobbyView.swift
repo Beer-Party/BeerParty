@@ -1611,8 +1611,7 @@ struct LobbyView: View {
       try await backendCoordinator.upsertMemberBAC(
         lobbyID: lobbyID,
         userID: userId,
-        bac: myBAC,
-        timestamp: timestamp
+        bac: myBAC
       )
 
       lastBacSyncedAt = timestamp

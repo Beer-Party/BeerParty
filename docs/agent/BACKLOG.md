@@ -212,7 +212,7 @@ applied on 2026-11-26.
   `supabase/migrations/20261204110000_no_rights_for_signed_out_clients.sql`
   (section 0); `needs-owner` from here, an owner applies it. No app change
   was needed.
-- [ ] **S14: the BAC that every phone uploads is read by nobody, and
+- [ ] **S14 `needs-owner` (first step done): the BAC that every phone uploads is read by nobody, and
   each upload makes an old map position look fresh.**
   `syncCurrentUserBACIfNeeded` writes the user's BAC to
   `member_state.bac_estimate` every five minutes and after every drink
@@ -233,6 +233,9 @@ applied on 2026-11-26.
   position is fresh" (`MemberStateRequestTests` then expects three
   fields). Second step `needs-owner`: stop uploading the BAC at all,
   unless something on the server is planned to use it. Found 2026-12-08.
+  - [x] First step (2026-12-09): the BAC write no longer carries
+    `updated_at`, so it cannot make an old position look fresh.
+  - [ ] Second step, owner decides: keep uploading the BAC or stop.
 
 ## 2. Bugs
 
