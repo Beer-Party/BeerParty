@@ -5,6 +5,16 @@ import ActivityKit
 #endif
 
 struct LobbyLiveActivityService {
+  /// False when Live Activities are switched off for the app (or for the
+  /// whole phone) in Settings. Then the Lock Screen buttons cannot be shown.
+  var areActivitiesAllowed: Bool {
+    #if canImport(ActivityKit)
+    return ActivityAuthorizationInfo().areActivitiesEnabled
+    #else
+    return false
+    #endif
+  }
+
   func activeContext() -> LobbyQuickAddContext? {
     guard let defaults = UserDefaults(suiteName: LobbyQuickAddStore.appGroupID),
           let data = defaults.data(forKey: LobbyQuickAddStore.key)
@@ -72,6 +82,17 @@ struct LobbyLiveActivityService {
     #endif
   }
 
+  /// Ends the Lock Screen buttons when they are this lobby's. Buttons that
+  /// were switched on in another lobby stay as they are.
+  func endContext(ofLobby lobbyID: UUID) {
+    guard QuickAddActivityPlan.mayEnd(
+      savedLobbyID: activeContext()?.lobbyID,
+      onBehalfOf: lobbyID
+    ) else { return }
+    endContext()
+  }
+
+  /// Ends the Lock Screen buttons whatever lobby they belong to (sign-out).
   func endContext() {
     LobbyQuickAddStore.removeContext(from: UserDefaults(suiteName: LobbyQuickAddStore.appGroupID))
 
@@ -105,8 +126,21 @@ struct LobbyLiveActivityService {
 
     let staleDate = Date().addingTimeInterval(2 * 60 * 60)
 
-    if let existing = Activity<LobbyQuickAddActivityAttributes>.activities.first {
-      await existing.update(ActivityContent(state: contentState, staleDate: staleDate))
+    // An activity keeps the lobby name it was started with, so one that
+    // belongs to another lobby is ended and a new one started.
+    let running = Activity<LobbyQuickAddActivityAttributes>.activities
+    guard let plan = QuickAddActivityPlan.plan(
+      activitiesAllowed: areActivitiesAllowed,
+      runningLobbyIDs: running.map { $0.attributes.lobbyID },
+      lobbyID: context.lobbyID
+    ) else { return }
+
+    for index in plan.end {
+      await running[index].end(nil, dismissalPolicy: .immediate)
+    }
+
+    if let index = plan.update {
+      await running[index].update(ActivityContent(state: contentState, staleDate: staleDate))
       return
     }
 
