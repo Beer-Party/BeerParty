@@ -12,6 +12,12 @@ struct QuickAddWidgetSection: View {
   /// screen itself switches it off.
   let onEnabledChange: (Bool) -> Void
 
+  /// Shown when the switch is turned on while Live Activities are switched
+  /// off for the app in Settings; the lobby screen then puts the switch back.
+  static let activitiesSwitchedOffMessage =
+    "Live Activities are switched off for BeerParty, so nothing can be shown on the Lock Screen. "
+    + "Allow them in the Settings app under BeerParty, then switch this on again."
+
   var body: some View {
     Section("Widget") {
       Toggle("Lock Screen Quick Add", isOn: $isEnabled)

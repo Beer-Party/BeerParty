@@ -624,7 +624,7 @@ applied on 2026-11-26.
   was seen before, so nothing is said twice), and do not move the cursor
   forward on an own insert; "the cursor after an own drink" as a small
   tested function. Found 2026-12-08.
-- [ ] **B34: Lock Screen quick add says "activated" when nothing was
+- [x] **B34: Lock Screen quick add says "activated" when nothing was
   started, and can show another lobby's name.** `LobbyLiveActivityService`
   starts the activity with `try?` and never asks
   `ActivityAuthorizationInfo().areActivitiesEnabled`, and

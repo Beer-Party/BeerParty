@@ -988,7 +988,7 @@ struct LobbyView: View {
           ) ?? Date()
         }
         confirmation.disarm(.closingTime)
-        liveActivityService.endContext()
+        liveActivityService.endContext(ofLobby: lobbyID)
         isQuickAddWidgetEnabled = false
         statusMessage = "Lobby closed. Drinking is disabled."
       }
@@ -1011,9 +1011,7 @@ struct LobbyView: View {
     isLobbyGone = true
     isLobbyActive = false
     // Only when the Lock Screen buttons belong to this lobby, not to another one.
-    if liveActivityService.activeContext()?.lobbyID == lobbyID {
-      liveActivityService.endContext()
-    }
+    liveActivityService.endContext(ofLobby: lobbyID)
     isQuickAddWidgetEnabled = false
     endLocationSharing()
     editingDrink = nil
@@ -1399,15 +1397,29 @@ struct LobbyView: View {
   @MainActor
   private func setQuickAddWidgetEnabled(_ enabled: Bool) async {
     guard enabled else {
+      // The switch also reports here when this screen put it back itself (a
+      // refusal below, a lobby seen closing). The buttons of this lobby are
+      // gone by then and the line on screen says why; buttons of another
+      // lobby are not this switch's to end.
+      guard liveActivityService.activeContext()?.lobbyID == lobbyID else { return }
       liveActivityService.endContext()
       statusMessage = "Widget quick add deactivated."
       return
     }
 
     guard isLobbyActive else {
+      liveActivityService.endContext(ofLobby: lobbyID)
       isQuickAddWidgetEnabled = false
-      liveActivityService.endContext()
       statusMessage = "This lobby is closed. Widget quick add is unavailable."
+      return
+    }
+
+    // With Live Activities switched off in Settings nothing would appear on
+    // the Lock Screen: put the switch back and say where to allow them.
+    guard liveActivityService.areActivitiesAllowed else {
+      liveActivityService.endContext(ofLobby: lobbyID)
+      isQuickAddWidgetEnabled = false
+      statusMessage = QuickAddWidgetSection.activitiesSwitchedOffMessage
       return
     }
 
@@ -1419,6 +1431,7 @@ struct LobbyView: View {
     }
 
     guard currentUserID != nil, lockScreenAccessToken != nil else {
+      liveActivityService.endContext(ofLobby: lobbyID)
       isQuickAddWidgetEnabled = false
       statusMessage = "Could not activate widget quick add. Please sign in again."
       return
@@ -1508,7 +1521,7 @@ struct LobbyView: View {
 
     do {
       try await backendCoordinator.closeLobby(lobbyID: lobbyID, closingBy: currentUserNickname)
-      liveActivityService.endContext()
+      liveActivityService.endContext(ofLobby: lobbyID)
       isQuickAddWidgetEnabled = false
       isLobbyActive = false
       lobbyClosedAt = Date()
@@ -1564,7 +1577,7 @@ struct LobbyView: View {
 
     do {
       try await backendCoordinator.leaveLobby(lobbyID: lobbyID)
-      liveActivityService.endContext()
+      liveActivityService.endContext(ofLobby: lobbyID)
       isQuickAddWidgetEnabled = false
       dismiss()
     } catch {
@@ -1582,7 +1595,7 @@ struct LobbyView: View {
 
     do {
       try await backendCoordinator.deleteLobby(lobbyID: lobbyID)
-      liveActivityService.endContext()
+      liveActivityService.endContext(ofLobby: lobbyID)
       isQuickAddWidgetEnabled = false
       dismiss()
     } catch {
