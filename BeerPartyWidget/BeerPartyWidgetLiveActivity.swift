@@ -137,10 +137,6 @@ struct BeerPartyWidgetLiveActivity: Widget {
           .padding(.horizontal, 12)
           .frame(height: 34)
           .background(voteButtonFill(for: choice), in: Capsule())
-          .overlay(
-            Capsule()
-              .strokeBorder(Color.white.opacity(choice == .aye ? 0.45 : 0.25), lineWidth: 0.8)
-          )
       }
       .buttonStyle(.plain)
     } else {
@@ -179,27 +175,17 @@ struct BeerPartyWidgetLiveActivity: Widget {
           .minimumScaleFactor(0.7)
           .foregroundStyle(.white)
           .frame(minWidth: 52, minHeight: 52)
-          .background(Color.white.opacity(0.12), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+          .background(Color.white.opacity(0.14), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
           .overlay(
-            // The gloss: light on the upper half of the glass.
+            // The gloss: light on the upper half of the glass. No outline,
+            // as in the app.
             RoundedRectangle(cornerRadius: 14, style: .continuous)
               .fill(
                 LinearGradient(
-                  colors: [.white.opacity(0.22), .white.opacity(0.03), .clear],
+                  colors: [.white.opacity(0.24), .white.opacity(0.03), .clear],
                   startPoint: .top,
                   endPoint: .center
                 )
-              )
-          )
-          .overlay(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-              .strokeBorder(
-                LinearGradient(
-                  colors: [.white.opacity(0.50), LockScreenAero.aqua.opacity(0.25)],
-                  startPoint: .top,
-                  endPoint: .bottom
-                ),
-                lineWidth: 0.8
               )
           )
       }

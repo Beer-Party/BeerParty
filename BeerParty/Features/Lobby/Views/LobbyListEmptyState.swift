@@ -23,8 +23,8 @@ struct LobbyListEmptyState: View {
   }
 
   /// The symbol in a glossy aqua bubble, made like the theme's main button
-  /// (`AeroGlossButtonStyle`): the same two blues, light on the upper half, a
-  /// bright edge and an aqua glow.
+  /// (`AeroGlossButtonStyle`): the same two blues, light on the upper half
+  /// and an aqua glow.
   private var bubble: some View {
     Image(systemName: "party.popper.fill")
       .font(.system(size: 28))
@@ -47,11 +47,6 @@ struct LobbyListEmptyState: View {
               endPoint: .center
             )
           )
-          .allowsHitTesting(false)
-      )
-      .overlay(
-        Circle()
-          .strokeBorder(.white.opacity(0.45), lineWidth: 1)
           .allowsHitTesting(false)
       )
       .shadow(color: AeroTheme.aqua.opacity(0.45), radius: 10, x: 0, y: 4)

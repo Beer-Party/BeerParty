@@ -29,21 +29,22 @@ struct LobbyStatusBanner: View {
     .padding(.trailing, 8)
     .padding(.vertical, 10)
     // Thicker glass than the form's rows: the form scrolls underneath, and the
-    // message has to stay readable over it.
-    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-    .overlay(
-      RoundedRectangle(cornerRadius: 14, style: .continuous)
-        .strokeBorder(
+    // message has to stay readable over it. No outline: aqua light on the
+    // upper half and the shadow lift the banner off the form.
+    .background {
+      let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+      ZStack {
+        shape.fill(.regularMaterial)
+        shape.fill(
           LinearGradient(
-            colors: [AeroTheme.aqua.opacity(0.70), Color.white.opacity(0.10)],
+            colors: [AeroTheme.aqua.opacity(0.16), .clear],
             startPoint: .top,
             endPoint: .bottom
-          ),
-          lineWidth: 1
+          )
         )
-        .allowsHitTesting(false)
-    )
-    .shadow(color: .black.opacity(0.35), radius: 10, x: 0, y: 4)
+      }
+    }
+    .shadow(color: .black.opacity(0.40), radius: 12, x: 0, y: 5)
     .padding(.horizontal, 14)
     .padding(.bottom, 8)
     .accessibilityElement(children: .contain)

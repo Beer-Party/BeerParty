@@ -20,12 +20,8 @@ struct LobbyActionsSection: View {
             .frame(maxWidth: .infinity)
             .frame(height: 56)
             .background(
-              AeroTheme.leaf.opacity(0.14),
+              AeroTheme.leaf.opacity(0.18),
               in: RoundedRectangle(cornerRadius: 14, style: .continuous)
-            )
-            .overlay(
-              RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .strokeBorder(AeroTheme.leaf.opacity(0.40), lineWidth: 1)
             )
             .padding(.horizontal, 18)
         }
