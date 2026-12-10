@@ -132,11 +132,6 @@ struct DrinkHistorySection: View {
           )
           .allowsHitTesting(false)
       )
-      .overlay(
-        Circle()
-          .strokeBorder(.white.opacity(0.40), lineWidth: 0.8)
-          .allowsHitTesting(false)
-      )
       .accessibilityHidden(true)
   }
 
@@ -151,11 +146,6 @@ struct DrinkHistorySection: View {
     .foregroundStyle(tone)
     .padding(.horizontal, 12)
     .padding(.vertical, 6)
-    .background(tone.opacity(0.16), in: Capsule())
-    .overlay(
-      Capsule()
-        .strokeBorder(tone.opacity(0.35), lineWidth: 0.8)
-        .allowsHitTesting(false)
-    )
+    .background(tone.opacity(0.20), in: Capsule())
   }
 }

@@ -50,18 +50,6 @@ struct MemberMapSection: View {
         }
         .frame(height: 280)
         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay(
-          RoundedRectangle(cornerRadius: 16, style: .continuous)
-            .strokeBorder(
-              LinearGradient(
-                colors: [.white.opacity(0.50), .white.opacity(0.10)],
-                startPoint: .top,
-                endPoint: .bottom
-              ),
-              lineWidth: 1
-            )
-            .allowsHitTesting(false)
-        )
         .overlay(alignment: .topTrailing) {
           Button {
             onRecentre()
@@ -71,11 +59,7 @@ struct MemberMapSection: View {
               .foregroundStyle(AeroTheme.aqua)
               .padding(8)
               .background(.thinMaterial, in: Circle())
-              .overlay(
-                Circle()
-                  .strokeBorder(Color.white.opacity(0.45), lineWidth: 1)
-                  .allowsHitTesting(false)
-              )
+              .shadow(color: .black.opacity(0.30), radius: 4, x: 0, y: 2)
           }
           .buttonStyle(.borderless)
           .padding(8)
@@ -144,11 +128,7 @@ struct MemberMapSection: View {
         .foregroundStyle(.white)
         .padding(.horizontal, 8)
         .padding(.vertical, 3)
-        .background(AeroTheme.abyss.opacity(0.78), in: Capsule())
-        .overlay(
-          Capsule()
-            .strokeBorder(tone.opacity(0.65), lineWidth: 1)
-        )
+        .background(AeroTheme.abyss.opacity(0.82), in: Capsule())
     }
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(MemberMapPins.spokenLabel(for: row, currentUserID: currentUserID, now: Date()))

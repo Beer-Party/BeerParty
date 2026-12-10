@@ -82,12 +82,7 @@ struct BuddySection: View {
     .frame(maxWidth: .infinity, alignment: .leading)
     .padding(.horizontal, 12)
     .padding(.vertical, 8)
-    .background(Color.white.opacity(0.06), in: shape)
-    .overlay(
-      shape
-        .strokeBorder(Color.white.opacity(0.14), lineWidth: 1)
-        .allowsHitTesting(false)
-    )
+    .background(Color.white.opacity(0.08), in: shape)
   }
 
   /// The theme's small glossy bubble with a symbol.

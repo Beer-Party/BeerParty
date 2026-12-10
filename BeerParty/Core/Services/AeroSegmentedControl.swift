@@ -2,7 +2,8 @@ import SwiftUI
 
 /// A choice between a few short options, side by side on a track of dark
 /// glass; the chosen one is a glossy aqua pill like the theme's main button.
-/// It stands where the system's grey segmented control would.
+/// It stands where the system's grey segmented control would. No outlines:
+/// the track is darker than the row it lies on, and the pill glows.
 struct AeroSegmentedControl<Value: Hashable>: View {
   struct Option: Identifiable {
     let value: Value
@@ -26,12 +27,7 @@ struct AeroSegmentedControl<Value: Hashable>: View {
       }
     }
     .padding(4)
-    .background(AeroTheme.abyss.opacity(0.35), in: Capsule())
-    .overlay(
-      Capsule()
-        .strokeBorder(Color.white.opacity(0.14), lineWidth: 1)
-        .allowsHitTesting(false)
-    )
+    .background(AeroTheme.abyss.opacity(0.42), in: Capsule())
     .accessibilityElement(children: .contain)
     .accessibilityLabel(title)
   }
@@ -78,10 +74,6 @@ struct AeroSegmentedControl<Value: Hashable>: View {
               endPoint: .center
             )
           )
-      )
-      .overlay(
-        Capsule()
-          .strokeBorder(.white.opacity(0.45), lineWidth: 1)
       )
       .shadow(color: AeroTheme.aqua.opacity(0.40), radius: 6, x: 0, y: 2)
   }

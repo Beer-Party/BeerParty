@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// A small glossy bubble with a symbol in it, made like the theme's main
-/// button: colour running into blue, light on the upper half, a bright rim.
+/// button: colour running into blue and light on the upper half, no rim.
 /// It stands in front of a line of text to say at a glance what the line is
 /// about. Decoration only, so VoiceOver passes over it.
 struct AeroBubble: View {
@@ -30,8 +30,6 @@ struct AeroBubble: View {
             endPoint: .center
           )
         )
-      Circle()
-        .strokeBorder(.white.opacity(0.45), lineWidth: 1)
       Image(systemName: symbol)
         .font(.caption.weight(.bold))
         .foregroundStyle(.white)
