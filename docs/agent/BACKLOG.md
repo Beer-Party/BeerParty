@@ -610,7 +610,7 @@ applied on 2026-11-26.
   app, switch the two buttons off and say "Voting is over. Counting..." from
   that moment. Both decisions are small tested functions
   (`MotionVotingStateTests` exists). Found 2026-12-08.
-- [ ] **B33: adding a drink can make this phone miss a friend's "Made it
+- [x] **B33: adding a drink can make this phone miss a friend's "Made it
   home".** The 30-second refresh asks for rows newer than `lastDrinkCursor`.
   After the user's own "Add Drink", `addDrink` sets that cursor to the
   newest drink shown, which is the one just added. A "Made it home", "lobby

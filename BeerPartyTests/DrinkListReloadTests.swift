@@ -97,6 +97,48 @@ final class DrinkListReloadTests: XCTestCase {
     XCTAssertEqual(DrinkListReload.drinksNotShown([new], shown: []), [new])
   }
 
+  // B33: Anna sends "Made it home" at minute 9:50, Ben adds a beer at 10:00,
+  // and Ben's last refresh was at 9:30. The cursor must stay at 9:30.
+  func testAnOwnDrinkDoesNotMoveTheRefreshCursor() {
+    let lastRefresh = start.addingTimeInterval(9.5 * 60)
+    let ownDrink = drink(by: ben, minute: 10)
+
+    XCTAssertEqual(
+      DrinkListReload.cursorAfterOwnInsert(current: lastRefresh, inserted: ownDrink),
+      lastRefresh
+    )
+  }
+
+  func testAnOwnDrinkPlacedInThePastDoesNotMoveTheCursorBack() {
+    let lastRefresh = start.addingTimeInterval(9.5 * 60)
+    let earlierDrink = drink(by: ben, minute: 2)
+
+    XCTAssertEqual(
+      DrinkListReload.cursorAfterOwnInsert(current: lastRefresh, inserted: earlierDrink),
+      lastRefresh
+    )
+  }
+
+  func testWithoutACursorTheOwnDrinkBecomesOne() {
+    let ownDrink = drink(by: ben, minute: 10)
+
+    XCTAssertEqual(
+      DrinkListReload.cursorAfterOwnInsert(current: nil, inserted: ownDrink),
+      ownDrink.consumedAt
+    )
+  }
+
+  // The next refresh asks from the old cursor and gets the own drink again.
+  func testTheOwnDrinkThatComesBackWithTheNextRefreshIsNotAddedTwice() {
+    let ownDrink = drink(by: ben, minute: 10)
+    let friendsDrink = drink(by: anna, minute: 9.9)
+
+    XCTAssertEqual(
+      DrinkListReload.drinksNotShown([friendsDrink, ownDrink], shown: [ownDrink]),
+      [friendsDrink]
+    )
+  }
+
   func testDrinksNotShownKeepsOneCopyOfARepeatedRow() {
     let new = drink(by: ben, minute: 6)
     XCTAssertEqual(DrinkListReload.drinksNotShown([new, new], shown: []), [new])
