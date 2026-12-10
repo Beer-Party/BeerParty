@@ -24,6 +24,16 @@ struct ProfileSetupView: View {
         return "kg"
       }
     }
+
+    /// What VoiceOver says instead of "l b s".
+    var spokenLabel: String {
+      switch self {
+      case .pounds:
+        return "Pounds"
+      case .kilograms:
+        return "Kilograms"
+      }
+    }
   }
 
   @EnvironmentObject var authVM: AuthViewModel
@@ -124,12 +134,19 @@ struct ProfileSetupView: View {
               .foregroundStyle(.red)
           }
 
-          Picker("Weight unit", selection: $selectedWeightUnit) {
-            ForEach(WeightUnit.allCases) { unit in
-              Text(unit.label).tag(unit)
-            }
-          }
-          .pickerStyle(.segmented)
+          // The app's own control, as on the graph's "2h / 5h / All"; the
+          // system's segmented control is a grey bar on the glass row.
+          AeroSegmentedControl<WeightUnit>(
+            title: "Weight unit",
+            options: WeightUnit.allCases.map { unit in
+              AeroSegmentedControl<WeightUnit>.Option(
+                value: unit,
+                label: unit.label,
+                spokenLabel: unit.spokenLabel
+              )
+            },
+            selection: $selectedWeightUnit
+          )
           .onChange(of: selectedWeightUnit) { previousUnit, nextUnit in
             convertDisplayedWeight(from: previousUnit, to: nextUnit)
           }
