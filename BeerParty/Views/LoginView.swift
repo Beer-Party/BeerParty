@@ -215,7 +215,10 @@ struct LoginView: View {
         }
       )
     } catch {
-      message = "Google sign-in failed: \(readableAuthError(error))"
+      // Closing Google's sheet is not an error, as with Apple's below.
+      message = GoogleSignIn.isCancellation(error)
+        ? ""
+        : "Google sign-in failed: \(readableAuthError(error))"
     }
   }
 
