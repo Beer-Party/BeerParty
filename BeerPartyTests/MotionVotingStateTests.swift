@@ -29,6 +29,59 @@ final class MotionVotingStateTests: XCTestCase {
     XCTAssertEqual(state(json: #"[{"other":"active"}]"#), .unknown)
   }
 
+  // MARK: - Voting time (B32)
+
+  private let closesAt = Date(timeIntervalSince1970: 1_800_000_000)
+
+  /// The answer for an "active" motion whose voting closes at `closesAt`,
+  /// with the time written the way the database writes it.
+  private func activeMotionJSON(fractions: Bool = false) -> String {
+    let formatter = ISO8601DateFormatter()
+    formatter.formatOptions = fractions
+      ? [.withInternetDateTime, .withFractionalSeconds]
+      : [.withInternetDateTime]
+    return #"[{"status":"active","voting_closes_at":"\#(formatter.string(from: closesAt))"}]"#
+  }
+
+  private func state(json: String, now: Date) -> MotionVotingState {
+    MotionVotingState.from(statusCode: 200, body: Data(json.utf8), now: now)
+  }
+
+  func testAnActiveMotionIsOpenUntilItsVotingTimeEnds() {
+    XCTAssertEqual(state(json: activeMotionJSON(), now: closesAt.addingTimeInterval(-1)), .open)
+    XCTAssertEqual(state(json: activeMotionJSON(fractions: true), now: closesAt.addingTimeInterval(-1)), .open)
+  }
+
+  // The bug: the motion still says "active", the database refuses the vote,
+  // and the Lock Screen answered "Please try again" on every tap.
+  func testAnActiveMotionWhoseVotingTimeHasPassedIsOver() {
+    XCTAssertEqual(state(json: activeMotionJSON(), now: closesAt), .over)
+    XCTAssertEqual(state(json: activeMotionJSON(), now: closesAt.addingTimeInterval(600)), .over)
+    XCTAssertEqual(state(json: activeMotionJSON(fractions: true), now: closesAt.addingTimeInterval(1)), .over)
+  }
+
+  func testWithoutAReadableTimeTheStatusDecidesAsBefore() {
+    let later = closesAt.addingTimeInterval(600)
+    XCTAssertEqual(state(json: #"[{"status":"active"}]"#, now: later), .open)
+    XCTAssertEqual(state(json: #"[{"status":"active","voting_closes_at":null}]"#, now: later), .open)
+    XCTAssertEqual(state(json: #"[{"status":"active","voting_closes_at":"soon"}]"#, now: later), .open)
+  }
+
+  func testADecidedMotionIsOverAlsoBeforeItsVotingTimeEnds() {
+    let json = activeMotionJSON().replacingOccurrences(of: "active", with: "passed")
+    XCTAssertEqual(state(json: json, now: closesAt.addingTimeInterval(-60)), .over)
+  }
+
+  func testTheLockScreenAsksForTheStatusAndTheVotingTime() {
+    XCTAssertEqual(MotionVotingState.selectColumns, "status,voting_closes_at")
+  }
+
+  func testTheVotingTimeIsUpFromItsLastSecondOn() {
+    XCTAssertFalse(MotionVotingState.isTimeUp(closesAt: closesAt, now: closesAt.addingTimeInterval(-0.5)))
+    XCTAssertTrue(MotionVotingState.isTimeUp(closesAt: closesAt, now: closesAt))
+    XCTAssertTrue(MotionVotingState.isTimeUp(closesAt: closesAt, now: closesAt.addingTimeInterval(30)))
+  }
+
   // MARK: - Hiding the vote buttons
 
   private let motionID = UUID()

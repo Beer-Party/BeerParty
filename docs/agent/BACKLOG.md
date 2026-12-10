@@ -593,7 +593,7 @@ applied on 2026-11-26.
     `supabase/migrations/20261206110000_close_run_out_lobbies.sql`
     (section 0); `needs-owner` from here, an owner applies it and
     schedules the job.
-- [ ] **B32: when voting time is over, the vote buttons stay and every tap
+- [x] **B32: when voting time is over, the vote buttons stay and every tap
   fails.** A motion whose `voting_closes_at` has passed keeps `status =
   'active'` until some phone with the lobby screen open asks the database to
   close it (`close_expired_motions`; no scheduled job does). The database
