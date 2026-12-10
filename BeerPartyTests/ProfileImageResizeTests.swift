@@ -66,6 +66,48 @@ final class ProfileImageResizeTests: XCTestCase {
     XCTAssertEqual(size.height, 400)
   }
 
+  // Issue #127: a photo must never be refused for its size. When lowering the
+  // quality is not enough, the picture gets fewer pixels until it fits.
+  func testAPhotoThatDoesNotFitAt720PixelsIsMadeSmallerInsteadOfRefused() throws {
+    let camera = try photoData(width: 4000, height: 3000)
+    let service = ProfileImageService()
+    let usual = try service.normalizeForUpload(camera)
+    // A limit that 720 pixels cannot meet at any of the qualities tried.
+    let tightLimit = usual.count / 6
+
+    let upload = try service.normalizeForUpload(camera, maxBytes: tightLimit)
+
+    XCTAssertLessThanOrEqual(upload.count, tightLimit)
+    let size = try pixelSize(of: upload)
+    XCTAssertLessThan(size.width, 720)
+    XCTAssertTrue(ProfileImageService.uploadSides.contains(CGFloat(size.width)))
+    // Still the same shape, 4 to 3.
+    XCTAssertEqual(Double(size.width) / Double(size.height), 4.0 / 3.0, accuracy: 0.01)
+  }
+
+  func testTheSidesTriedStartAtTheUsualOneAndOnlyGetSmaller() {
+    let sides = ProfileImageService.uploadSides
+
+    XCTAssertEqual(sides.first, ProfileImageService.maxProfileImageSide)
+    XCTAssertEqual(sides, sides.sorted(by: >))
+    XCTAssertGreaterThan(sides.count, 1)
+  }
+
+  func testOnlyALimitNoStepCanMeetIsAnError() throws {
+    let camera = try photoData(width: 4000, height: 3000)
+
+    XCTAssertThrowsError(try ProfileImageService().normalizeForUpload(camera, maxBytes: 100)) { error in
+      guard case ProfileImageError.imageTooLarge = error else {
+        return XCTFail("Expected imageTooLarge, got \(error)")
+      }
+    }
+  }
+
+  func testTheButtonThatTakesAChosenPhotoAwaySaysWhatComesBack() {
+    XCTAssertEqual(ProfilePhotoChoice.removeTitle(hasSavedPhoto: true), "Keep my current picture")
+    XCTAssertEqual(ProfilePhotoChoice.removeTitle(hasSavedPhoto: false), "Remove this photo")
+  }
+
   func testSomethingThatIsNoPictureIsRefused() {
     XCTAssertThrowsError(try ProfileImageService().normalizeForUpload(Data("not a picture".utf8))) { error in
       guard case ProfileImageError.invalidImageData = error else {

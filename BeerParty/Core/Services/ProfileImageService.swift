@@ -14,31 +14,47 @@ enum ProfileImageError: LocalizedError {
     case .unableToCompress:
       return "Could not compress image. Please choose a different photo."
     case .imageTooLarge:
-      return "Image is too large. Please pick a smaller photo."
+      return "This photo could not be made small enough. Please choose a different one."
     }
   }
 }
 
 struct ProfileImageService {
+  /// The `profile_pics` bucket itself refuses anything above 300 KB (its
+  /// "file size limit" in Supabase), so this must not be raised here alone.
   static let maxProfileImageBytes = 300 * 1024
   /// The longest side of an uploaded photo, in pixels. It is shown at 32 to
   /// about 100 points, so this is enough for every screen.
   static let maxProfileImageSide: CGFloat = 720
+  /// The sides tried one after the other until the file fits. In practice the
+  /// first one always does; the others are there so that no photo is refused.
+  static let uploadSides: [CGFloat] = [maxProfileImageSide, 540, 400, 280, 200]
   private let bucketName = "profile_pics"
 
-  func normalizeForUpload(_ rawData: Data) throws -> Data {
+  /// Turns any picture into a JPEG that the storage bucket accepts. The bucket
+  /// refuses files above 300 KB, so the picture is made smaller until it fits:
+  /// first by lowering the JPEG quality, then, should that not be enough, by
+  /// going down the sides in `uploadSides`. A photo is therefore never "too
+  /// large" for the user; `imageTooLarge` is left only for a limit that even
+  /// the smallest step cannot meet.
+  func normalizeForUpload(
+    _ rawData: Data,
+    maxBytes: Int = ProfileImageService.maxProfileImageBytes
+  ) throws -> Data {
     guard let image = UIImage(data: rawData) else {
       throw ProfileImageError.invalidImageData
     }
 
-    let resized = resize(image: image, maxDimension: Self.maxProfileImageSide)
+    for side in Self.uploadSides {
+      let resized = resize(image: image, maxDimension: side)
 
-    var quality: CGFloat = 0.82
-    while quality >= 0.35 {
-      if let jpeg = resized.jpegData(compressionQuality: quality), jpeg.count <= Self.maxProfileImageBytes {
-        return jpeg
+      var quality: CGFloat = 0.82
+      while quality >= 0.35 {
+        if let jpeg = resized.jpegData(compressionQuality: quality), jpeg.count <= maxBytes {
+          return jpeg
+        }
+        quality -= 0.12
       }
-      quality -= 0.12
     }
 
     throw ProfileImageError.imageTooLarge
