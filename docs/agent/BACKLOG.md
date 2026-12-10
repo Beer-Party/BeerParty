@@ -690,6 +690,11 @@ applied on 2026-11-26.
     Lobby" and "Leave Lobby" ask for moved to `TwoTapConfirmation`, with
     unit tests; six `@State` properties became two. Left as before: the
     graph, and the state and loading code.
+  - [x] Part 16, 2026-12-10: the "Lobby Intoxication Graph" section is its
+    own view, `BACGraphSection`, and keeps the graph's five `@State`
+    properties itself; the limits of a pinch moved to
+    `BACGraphWindow.pinchedDuration`, with unit tests. `LobbyView.swift` is
+    about 1,430 lines. Left: the state and loading code (a view model).
 - [x] **Q3: fetch member avatars in one query.** `fetchLobbyAnalytics` and
   `fetchMemberLocations` run one `profiles` request per member, the second one every
   20 seconds. Done 2026-11-16.

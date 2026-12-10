@@ -5,7 +5,6 @@
 //  Created by Aksel Paul on 2/10/26.
 //
 import SwiftUI
-import Charts
 import Combine
 import MapKit
 import CoreLocation
@@ -59,11 +58,6 @@ struct LobbyView: View {
   @State private var lastCustomPreset: QuickAddDrinkPreset?
   @State private var isQuickAddWidgetEnabled = false
   @State private var shouldUseManualDrinkAsWidgetCustom = true
-  @State private var selectedTimeframe: BACTimeframe = .all
-  @State private var customVisibleDuration: TimeInterval?
-  @State private var pinchStartDuration: TimeInterval?
-  @State private var inspectedPoint: BACPoint?
-  @State private var isInspectionActive = false
   @State private var isSendingMadeItHome = false
   /// True once the current user has sent "Made it home" in this lobby: found
   /// among the lobby's rows when the screen loads, or sent a moment ago.
@@ -110,7 +104,6 @@ struct LobbyView: View {
       paramsByUserId: bacParamsByUserId,
       at: now
     )
-    let chartData = graphDisplayData(from: snapshot)
     let buddyCandidates = buddyCandidates(from: snapshot)
     let buddyComparison = buddyComparison(from: snapshot)
 
@@ -162,160 +155,7 @@ struct LobbyView: View {
         )
         .aeroRows()
 
-        Section("Lobby Intoxication Graph") {
-          if snapshot.points.isEmpty {
-            Text("No drinks recorded yet.")
-              .foregroundStyle(.secondary)
-          } else {
-            AeroSegmentedControl<BACTimeframe>(
-              title: "Timeframe",
-              options: BACTimeframe.allCases.map { timeframe in
-                AeroSegmentedControl<BACTimeframe>.Option(
-                  value: timeframe,
-                  label: timeframe.label,
-                  spokenLabel: timeframe.spokenLabel
-                )
-              },
-              selection: $selectedTimeframe
-            )
-            .onChange(of: selectedTimeframe) { _, _ in
-              customVisibleDuration = nil
-              inspectedPoint = nil
-              isInspectionActive = false
-            }
-
-            Chart(chartData.points) { point in
-              LineMark(
-                x: .value("Time", point.time),
-                y: .value("BAC", point.bac),
-                series: .value("Member", point.userId.uuidString)
-              )
-              .interpolationMethod(.catmullRom)
-              .lineStyle(StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
-              .foregroundStyle(by: .value("Member", point.label))
-
-              if let rightLabelPoint = chartData.latestPointByMember[point.userId], rightLabelPoint.id == point.id {
-                PointMark(
-                  x: .value("Time", point.time),
-                  y: .value("BAC", point.bac)
-                )
-                .foregroundStyle(by: .value("Member", point.label))
-                .symbolSize(18)
-                .annotation(position: .trailing, alignment: .leading) {
-                  Text(point.label)
-                    .font(.caption.bold())
-                    .lineLimit(1)
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 2)
-                    .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
-                }
-              }
-
-              if let inspectedPoint, inspectedPoint.id == point.id {
-                PointMark(
-                  x: .value("Time", point.time),
-                  y: .value("BAC", point.bac)
-                )
-                .foregroundStyle(.primary)
-                .symbol(.circle)
-                .symbolSize(80)
-              }
-            }
-            .chartXAxis {
-              AxisMarks(values: .automatic(desiredCount: 5)) { value in
-                AxisGridLine()
-                  .foregroundStyle(AeroTheme.chartGrid)
-                AxisTick()
-                  .foregroundStyle(AeroTheme.chartGrid)
-                AxisValueLabel(format: .dateTime.hour().minute(), centered: true)
-                  .foregroundStyle(AeroTheme.chartLabel)
-              }
-            }
-            .chartYAxis {
-              AxisMarks(position: .leading) { _ in
-                AxisGridLine()
-                  .foregroundStyle(AeroTheme.chartGrid)
-                AxisValueLabel()
-                  .foregroundStyle(AeroTheme.chartLabel)
-              }
-            }
-            .chartForegroundStyleScale(range: AeroTheme.chartPalette)
-            .chartYScale(domain: 0...chartData.maxY)
-            .chartXScale(domain: chartData.xDomain)
-            .chartPlotStyle { plotArea in
-              plotArea
-                .padding(.trailing, 90)
-                .background(AeroTheme.abyss.opacity(0.35), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-            }
-            .chartOverlay { proxy in
-              GeometryReader { geometry in
-                Rectangle()
-                  .fill(.clear)
-                  .contentShape(Rectangle())
-                  .simultaneousGesture(
-                    LongPressGesture(minimumDuration: 0.25)
-                      .sequenced(before: DragGesture(minimumDistance: 0))
-                      .onChanged { value in
-                        switch value {
-                        case .first(true):
-                          isInspectionActive = true
-                        case .second(true, let drag):
-                          guard let drag else { return }
-                          isInspectionActive = true
-                          updateInspectedPoint(
-                            location: drag.location,
-                            chartProxy: proxy,
-                            geometry: geometry,
-                            points: chartData.points,
-                            maxY: chartData.maxY
-                          )
-                        default:
-                          break
-                        }
-                      }
-                      .onEnded { _ in
-                        isInspectionActive = false
-                        inspectedPoint = nil
-                      }
-                  )
-                  .simultaneousGesture(
-                    MagnificationGesture()
-                      .onChanged { scale in
-                        guard let baseDuration = chartData.baseDuration else { return }
-                        if pinchStartDuration == nil {
-                          pinchStartDuration = chartData.visibleDuration
-                        }
-
-                        guard let startDuration = pinchStartDuration else { return }
-                        let clamped = max(20 * 60, min(baseDuration, startDuration / Double(scale)))
-                        customVisibleDuration = clamped
-                        inspectedPoint = nil
-                        isInspectionActive = false
-                      }
-                      .onEnded { _ in
-                        pinchStartDuration = nil
-                      }
-                  )
-              }
-            }
-            .frame(height: 320)
-            .padding(.vertical, 8)
-
-            if isInspectionActive, let inspectedPoint {
-              HStack {
-                Text(inspectedPoint.label)
-                  .font(.caption.bold())
-                Spacer()
-                Text("\(inspectedPoint.time, style: .time)")
-                  .font(.caption)
-                  .foregroundStyle(.secondary)
-                Text("\(inspectedPoint.bac, specifier: "%.3f")‰")
-                  .font(.caption.monospacedDigit())
-              }
-              .padding(.top, 4)
-            }
-          }
-        }
+        BACGraphSection(snapshot: snapshot, now: now)
         .aeroRows()
 
         MemberMapSection(
@@ -1158,54 +998,6 @@ struct LobbyView: View {
       currentUserID: currentUserID,
       buddyID: selectedBuddyID,
       currentUserParams: bacParamsByUserId[currentUserID]
-    )
-  }
-
-  private func graphDisplayData(from snapshot: BacSnapshot) -> BacGraphDisplayData {
-    BACGraphWindow.displayData(
-      snapshot: snapshot,
-      now: now,
-      timeframeDuration: selectedTimeframe.duration,
-      customVisibleDuration: customVisibleDuration
-    )
-  }
-
-  private func updateInspectedPoint(
-    location: CGPoint,
-    chartProxy: ChartProxy,
-    geometry: GeometryProxy,
-    points: [BACPoint],
-    maxY: Double
-  ) {
-    guard !points.isEmpty else {
-      inspectedPoint = nil
-      return
-    }
-
-    guard let plotFrame = chartProxy.plotFrame else {
-      inspectedPoint = nil
-      return
-    }
-
-    let plotRect = geometry[plotFrame]
-    guard plotRect.contains(location) else {
-      inspectedPoint = nil
-      return
-    }
-
-    let xPosition = location.x - plotRect.origin.x
-    let yPosition = location.y - plotRect.origin.y
-    guard let hoveredTime: Date = chartProxy.value(atX: xPosition, as: Date.self) else {
-      inspectedPoint = nil
-      return
-    }
-    let hoveredBAC: Double? = chartProxy.value(atY: yPosition, as: Double.self)
-
-    inspectedPoint = BACGraphInspection.nearestPoint(
-      in: points,
-      hoveredTime: hoveredTime,
-      hoveredBAC: hoveredBAC,
-      maxY: maxY
     )
   }
 
