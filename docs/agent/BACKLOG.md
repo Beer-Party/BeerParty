@@ -920,7 +920,7 @@ applied on 2026-11-26.
   again only when the text changes. The second is a small change with a
   tested "must ask" function; the third is the one to pick if the
   confirmations are meant to count for anything later. Found 2026-11-30.
-- [ ] **U17: closing the Google sign-in sheet shows a developer's note.**
+- [x] **U17: closing the Google sign-in sheet shows a developer's note.**
   `LoginView.readableAuthError` answers a cancelled web sign-in with
   "Authentication was canceled. If this happened automatically, check
   callback URL config in Supabase and Google.", shown as "Google sign-in
