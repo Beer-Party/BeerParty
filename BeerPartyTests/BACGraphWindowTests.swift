@@ -174,4 +174,48 @@ final class BACGraphWindowTests: XCTestCase {
     )
     XCTAssertEqual(zoomed.maxY, 0.7, accuracy: 0.0001)
   }
+
+  // Spreading the fingers to twice the distance shows half the time.
+  func testSpreadingTheFingersShowsLessTime() {
+    XCTAssertEqual(
+      BACGraphWindow.pinchedDuration(start: 4 * 3600, base: 6 * 3600, scale: 2),
+      2 * 3600,
+      accuracy: 0.001
+    )
+  }
+
+  func testBringingTheFingersTogetherShowsMoreTime() {
+    XCTAssertEqual(
+      BACGraphWindow.pinchedDuration(start: 2 * 3600, base: 6 * 3600, scale: 0.5),
+      4 * 3600,
+      accuracy: 0.001
+    )
+  }
+
+  func testAPinchNeverShowsLessThanTwentyMinutes() {
+    XCTAssertEqual(
+      BACGraphWindow.pinchedDuration(start: 3600, base: 6 * 3600, scale: 50),
+      BACGraphWindow.minimumVisibleDuration
+    )
+  }
+
+  func testAPinchNeverShowsMoreThanTheTimeframeHolds() {
+    XCTAssertEqual(
+      BACGraphWindow.pinchedDuration(start: 4 * 3600, base: 6 * 3600, scale: 0.1),
+      6 * 3600
+    )
+  }
+
+  func testFingersAsTheyWerePutDownChangeNothing() {
+    XCTAssertEqual(
+      BACGraphWindow.pinchedDuration(start: 3 * 3600, base: 6 * 3600, scale: 1),
+      3 * 3600
+    )
+  }
+
+  // No real pinch reports these; the graph then shows the whole timeframe.
+  func testAScaleOfZeroOrLessShowsTheWholeTimeframe() {
+    XCTAssertEqual(BACGraphWindow.pinchedDuration(start: 3600, base: 6 * 3600, scale: 0), 6 * 3600)
+    XCTAssertEqual(BACGraphWindow.pinchedDuration(start: 3600, base: 6 * 3600, scale: -2), 6 * 3600)
+  }
 }

@@ -16,6 +16,21 @@ enum BACGraphWindow {
   /// Pinching in never shows less than this.
   static let minimumVisibleDuration: TimeInterval = 20 * 60
 
+  /// The length of the visible window while two fingers pinch the graph.
+  /// Spreading the fingers (a scale above 1) shows less time, never less than
+  /// `minimumVisibleDuration`; bringing them together shows more, never more
+  /// than the chosen timeframe holds.
+  ///
+  /// - Parameters:
+  ///   - start: the visible length when the pinch began.
+  ///   - base: the whole length of the chosen timeframe.
+  ///   - scale: the pinch so far; 1 is "fingers as they were put down".
+  static func pinchedDuration(start: TimeInterval, base: TimeInterval, scale: Double) -> TimeInterval {
+    // A scale of zero or less never comes from a real pinch; show everything.
+    let wanted = scale > 0 ? start / scale : base
+    return max(minimumVisibleDuration, min(base, wanted))
+  }
+
   /// - Parameters:
   ///   - timeframeDuration: length of the selected timeframe (2h, 5h), or nil for "All".
   ///   - customVisibleDuration: length chosen by pinching, or nil when not zoomed.
