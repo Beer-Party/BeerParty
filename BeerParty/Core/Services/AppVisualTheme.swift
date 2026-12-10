@@ -4,6 +4,10 @@ import SwiftUI
 /// of room, as in health apps such as Oura, and the glass, gloss, aqua and
 /// fresh green of the "Frutiger Aero" years. Colours and shapes that more than
 /// one screen uses live here, so the screens stay in step.
+///
+/// No outlines: a pane or a button is told from the background by its own
+/// light (frosted glass, a gloss on the upper part) and by its shadow, never
+/// by a line drawn around it.
 enum AeroTheme {
   /// The darkest tone, at the top and bottom of every screen.
   static let abyss = Color(red: 0.02, green: 0.06, blue: 0.14)
@@ -79,8 +83,8 @@ struct AeroBackground: View {
   }
 }
 
-/// A pane of glass for a group of content: frosted, with a bright upper edge
-/// and a soft shadow, so it seems to float over the background.
+/// A pane of glass for a group of content: frosted, with light on its upper
+/// part and a soft shadow, so it seems to float over the background.
 struct AeroCardModifier: ViewModifier {
   var cornerRadius: CGFloat = 20
 
@@ -93,26 +97,14 @@ struct AeroCardModifier: ViewModifier {
         shape
           .fill(
             LinearGradient(
-              colors: [.white.opacity(0.10), .white.opacity(0.02), .clear],
+              colors: [.white.opacity(0.13), .white.opacity(0.04), .white.opacity(0.02)],
               startPoint: .top,
-              endPoint: .center
+              endPoint: .bottom
             )
           )
           .allowsHitTesting(false)
       )
-      .overlay(
-        shape
-          .strokeBorder(
-            LinearGradient(
-              colors: [.white.opacity(0.50), .white.opacity(0.08)],
-              startPoint: .top,
-              endPoint: .bottom
-            ),
-            lineWidth: 1
-          )
-          .allowsHitTesting(false)
-      )
-      .shadow(color: .black.opacity(0.28), radius: 14, x: 0, y: 8)
+      .shadow(color: .black.opacity(0.30), radius: 16, x: 0, y: 8)
   }
 }
 
@@ -199,11 +191,6 @@ private struct AeroGlossButtonBody: View {
           )
           .allowsHitTesting(false)
       )
-      .overlay(
-        shape
-          .strokeBorder(.white.opacity(0.45), lineWidth: 1)
-          .allowsHitTesting(false)
-      )
       .shadow(color: AeroTheme.aqua.opacity(isEnabled ? 0.45 : 0), radius: 10, x: 0, y: 4)
       .saturation(isEnabled ? 1 : 0.3)
       .opacity(isEnabled ? (configuration.isPressed ? 0.85 : 1) : 0.5)
@@ -212,60 +199,33 @@ private struct AeroGlossButtonBody: View {
   }
 }
 
+/// Every other action: a button of frosted glass, a little brighter than the
+/// pane it lies on, with a soft shadow under it.
 struct LiquidGlassButtonStyle: ButtonStyle {
   func makeBody(configuration: Configuration) -> some View {
+    let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
     configuration.label
       .fontWeight(.semibold)
       .padding(.vertical, 10)
       .padding(.horizontal, 14)
       .frame(maxWidth: .infinity, alignment: .center)
-      .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+      .background(.ultraThinMaterial, in: shape)
       .overlay(
-        RoundedRectangle(cornerRadius: 14, style: .continuous)
-          .stroke(
+        // Light on the glass, strongest at the top, in place of an outline.
+        shape
+          .fill(
             LinearGradient(
-              colors: [
-                .white.opacity(0.85),
-                .white.opacity(0.15)
-              ],
-              startPoint: .topLeading,
-              endPoint: .bottomTrailing
-            ),
-            lineWidth: 1
+              colors: [.white.opacity(0.18), .white.opacity(0.06)],
+              startPoint: .top,
+              endPoint: .bottom
+            )
           )
+          .allowsHitTesting(false)
       )
-      .shadow(color: .white.opacity(0.16), radius: 8, x: 0, y: 3)
+      .shadow(color: .black.opacity(0.22), radius: 10, x: 0, y: 4)
       .scaleEffect(configuration.isPressed ? 0.98 : 1)
       .opacity(configuration.isPressed ? 0.9 : 1)
       .animation(.easeOut(duration: 0.16), value: configuration.isPressed)
-  }
-}
-
-struct GlassProminentButtonStyle: ButtonStyle {
-  func makeBody(configuration: Configuration) -> some View {
-    configuration.label
-      .fontWeight(.semibold)
-      .padding(.vertical, 10)
-      .padding(.horizontal, 14)
-      .frame(maxWidth: .infinity, alignment: .center)
-      .overlay(
-        RoundedRectangle(cornerRadius: 16, style: .continuous)
-          .stroke(
-            LinearGradient(
-              colors: [
-                .white.opacity(configuration.isPressed ? 0.9 : 0.75),
-                .white.opacity(configuration.isPressed ? 0.45 : 0.22)
-              ],
-              startPoint: .topLeading,
-              endPoint: .bottomTrailing
-            ),
-            lineWidth: 1.3
-          )
-      )
-      .shadow(color: .white.opacity(configuration.isPressed ? 0.1 : 0.2), radius: 9, x: 0, y: 4)
-      .scaleEffect(configuration.isPressed ? 0.97 : 1)
-      .opacity(configuration.isPressed ? 0.86 : 1)
-      .animation(.easeOut(duration: 0.15), value: configuration.isPressed)
   }
 }
 
