@@ -642,6 +642,52 @@ applied on 2026-11-26.
   `endContext()` calls the check that `handleLobbyGone` has. "Reuse, replace
   or refuse" as a small tested function. Needs a device; CI cannot show the
   Lock Screen. Found 2026-12-08.
+- [ ] **B35: saving the profile after it failed to load wipes the photo
+  and the sharing switches.** `ProfileSetupView.loadExistingProfileIfAvailable`
+  answers a failed request on "Edit Profile" with "Could not load profile.
+  You can still create one now." and leaves the form empty: no weight, no
+  age, "Male", both sharing switches off, no photo. `saveProfile` then
+  upserts exactly that. A user who opens "Edit Profile" in a bad spot,
+  types weight and age again and saves has lost the photo (the row's
+  `profile_pic_path` becomes null; the file stays in storage with nothing
+  pointing at it, see S9), has location sharing switched off and may have
+  another gender saved, with no word about any of it. Fix: when editing
+  and the load failed, keep "Save Profile" off and offer "Try again"
+  (the load is one function); only first-time setup may save a form that
+  was never filled from the server. "May this form be saved" as a small
+  tested function (editing or not, loaded or not). Found 2026-12-10.
+- [ ] **B36: one failed request switches location sharing off and takes
+  the member off the map.** `LobbyBackendService.fetchLocationSharingSettings`
+  reads the profile and answers any failure with "foreground off,
+  background off". `LobbyView.loadLocationExperience` runs at every load
+  of the lobby screen, also on pull-to-refresh, and takes that answer as
+  the user's setting: both switches go off, tracking stops and
+  `refreshLocationTrackingState` clears the member's stored position.
+  Nothing is said. So a pull-to-refresh with a weak signal late in the
+  evening ends the sharing of someone who is walking home, and they have
+  no reason to look at the switches again. If they then touch one switch,
+  `updateLocationSharingPreference` saves the other one as off in the
+  profile too. Fix: let the function throw (or return nil) when the
+  request fails; on a failure keep the switches and the tracking as they
+  are, and on the very first load say "Couldn't load your location
+  setting" in the status line and leave the stored position alone.
+  "Which settings to use after a load" (loaded, failed with earlier
+  ones, failed without) as a small tested function. Found 2026-12-10.
+- [ ] **B37: a lobby found closed from the Lock Screen keeps the saved
+  sign-in.** `QuickAddDrinkIntent.perform` ends the Live Activity when the
+  lobby turns out to be closed, but leaves the saved quick-add context in
+  the app group; only the "deleted" case removes it
+  (`LobbyQuickAddStore.removeContext`). The context holds the user's
+  access token. It stays until the app next opens that lobby or the user
+  signs out; the token itself runs out within the hour, so this is small.
+  It also leaves `LobbyLiveActivityService.activeContext()` naming a lobby
+  that has no buttons any more. Fix: remove the context in the closed case
+  too (one line next to `endLiveActivity()` in
+  `BeerPartyWidget/AppIntent.swift`), and move "what to do for each
+  `LobbyOpenState`" (carry on, end, end and say which sentence) into a
+  small tested function in `LockScreenQuickAdd.swift`, which both targets
+  see. Wait until the pull request for B32 is merged: it changes the same
+  file. Found 2026-12-10.
 
 ## 3. Code health
 
@@ -789,6 +835,17 @@ applied on 2026-11-26.
   against a local database built from `supabase/schema.sql` with the app's
   queries as checks. Also drop the unused `posts` table's rules, or the
   table, if an owner agrees (say so in the pull request). Found 2026-11-30.
+- [ ] **Q14 (after the slideshow pull request #130 is merged): two
+  leftovers in `LoginView`.** (1) `readableAuthError` still holds the
+  developer's note about the callback URL. Since U17 a cancelled Google
+  sign-in never reaches it, so the `if` and its three lines can go, and
+  with them the function: the caller can use
+  `UserFacingError.message(couldNot:error:)` itself. (2) The mug orb at
+  the top still draws a thin white rim (`strokeBorder`, one line); every
+  other outline in the app went with issue #128. Both were left out on
+  2026-12-10 because #130 deletes the lines right above the first and
+  reworks the screen around the second. No behaviour changes. Found
+  2026-12-10.
 
 ## 4. UX
 
@@ -927,3 +984,18 @@ applied on 2026-11-26.
   sheet as no error (`AppleSignIn.isCancellation`). Do the same for
   Google: no message after a cancel, with the "was this a cancel" check
   as a small tested function. Found 2026-12-08.
+- [ ] **U18: opening a lobby most likely announces "Widget quick add
+  activated." every time.** The "Lock Screen Quick Add" switch reports
+  every change of its value (`QuickAddWidgetSection`, `onChange`), also
+  when the lobby screen sets it itself. When a lobby with quick add on is
+  opened, `loadQuickAddWidgetState` puts the switch on, the switch
+  reports "on", and `setQuickAddWidgetEnabled(true)` runs as if the user
+  had tapped: the banner at the bottom says "Widget quick add activated."
+  on every visit, and the sign-in is fetched once more. Fix: tell a tap
+  from the screen's own setting. The simplest way is a binding in
+  `QuickAddWidgetSection` whose setter calls `onEnabledChange` (a setter
+  only runs for the user's tap) instead of `onChange`; the lobby screen
+  then sets its own state without a report. Check on a device that the
+  banner still appears after a real tap, and that the refusals of B34
+  (Live Activities off, lobby closed) still put the switch back. Found
+  2026-12-10.
