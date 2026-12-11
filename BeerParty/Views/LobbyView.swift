@@ -91,10 +91,6 @@ struct LobbyView: View {
   private let backendCoordinator = LobbyViewBackendCoordinator()
   @StateObject private var locationTrackingService = LocationTrackingService()
   private let liveActivityService = LobbyLiveActivityService()
-  private let quickAddColumns = [
-    GridItem(.flexible(), spacing: 12),
-    GridItem(.flexible(), spacing: 12)
-  ]
 
   // Renders the lobby UI, including live BAC, chart, and drink entry controls.
   var body: some View {
@@ -109,6 +105,7 @@ struct LobbyView: View {
 
     ZStack(alignment: .top) {
       Form {
+        // Room for the quick-add bar (`QuickAddBar`), which lies over the form.
         Section {
           Color.clear
             .frame(height: 156)
@@ -255,19 +252,9 @@ struct LobbyView: View {
       .scrollContentBackground(.hidden)
 
       if isLobbyActive {
-        LazyVGrid(columns: quickAddColumns, spacing: 8) {
-          // The same four drinks, with the same amounts, as the Lock Screen
-          // buttons.
-          ForEach(QuickAddDrinkPreset.defaults, id: \.id) { preset in
-            quickAddEmojiButton(preset) {
-              Task { await addDrink(name: preset.name, volumeMl: preset.volumeMl, abv: preset.abv) }
-            }
-            .disabled(isSubmitting || !isLobbyActive)
-          }
+        QuickAddBar(isDisabled: isSubmitting) { preset in
+          Task { await addDrink(name: preset.name, volumeMl: preset.volumeMl, abv: preset.abv) }
         }
-        .padding(.horizontal, 14)
-        .padding(.top, 6)
-        .background(Color.clear)
         .zIndex(3)
       }
     }
@@ -424,18 +411,6 @@ struct LobbyView: View {
 
   private func canModifyDrink(_ drink: LobbyDrink) -> Bool {
     DrinkHistory.canModify(drink, currentUserID: currentUserID, isLobbyActive: isLobbyActive, now: now)
-  }
-
-  private func quickAddEmojiButton(_ preset: QuickAddDrinkPreset, action: @escaping () -> Void) -> some View {
-    Button(action: action) {
-      Text(preset.emoji ?? preset.name)
-        .font(.system(size: 34))
-        .frame(maxWidth: .infinity)
-        .frame(height: 60)
-    }
-    .buttonStyle(GlassButtonStyle())
-    .accessibilityLabel(preset.accessibilityLabel)
-    .shadow(color: AeroTheme.aqua.opacity(0.25), radius: 8, x: 0, y: 3)
   }
 
   @MainActor
@@ -871,18 +846,6 @@ struct LobbyView: View {
   // The parsing of system-event rows lives in LobbySystemEvent.
   private func isSystemEvent(_ drink: LobbyDrink) -> Bool {
     LobbySystemEvent.isSystemEvent(drink)
-  }
-
-  private func madeItHomeNickname(from drink: LobbyDrink) -> String? {
-    LobbySystemEvent.madeItHomeNickname(from: drink)
-  }
-
-  private func closedAtTime(from drink: LobbyDrink) -> Date? {
-    LobbySystemEvent.closedAtTime(from: drink)
-  }
-
-  private func motionArrivalTarget(from drink: LobbyDrink) -> String? {
-    LobbySystemEvent.motionArrivalTarget(from: drink)
   }
 
   @MainActor
