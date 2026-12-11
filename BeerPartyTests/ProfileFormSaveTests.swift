@@ -1,6 +1,7 @@
 import XCTest
 @testable import BeerParty
 
+@MainActor
 final class ProfileFormSaveTests: XCTestCase {
 
   func testFirstTimeSetupMayAlwaysSave() {
