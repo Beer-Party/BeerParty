@@ -744,6 +744,11 @@ applied on 2026-11-26.
     properties itself; the limits of a pinch moved to
     `BACGraphWindow.pinchedDuration`, with unit tests. `LobbyView.swift` is
     about 1,430 lines. Left: the state and loading code (a view model).
+  - [x] Part 17, 2026-12-11: the four quick-add buttons at the top of the
+    lobby are their own view, `QuickAddBar`; three wrappers around
+    `LobbySystemEvent` that nothing called are gone. View code only, so no
+    new unit tests. Left as before: the state and loading code. A first
+    cut for it is in `docs/agent/log/2026-12-11-lobby-view-part-17.md`.
 - [x] **Q3: fetch member avatars in one query.** `fetchLobbyAnalytics` and
   `fetchMemberLocations` run one `profiles` request per member, the second one every
   20 seconds. Done 2026-11-16.
