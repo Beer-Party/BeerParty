@@ -843,7 +843,7 @@ applied on 2026-11-26.
   against a local database built from `supabase/schema.sql` with the app's
   queries as checks. Also drop the unused `posts` table's rules, or the
   table, if an owner agrees (say so in the pull request). Found 2026-11-30.
-- [ ] **Q14 (after the slideshow pull request #130 is merged): two
+- [x] **Q14 (done 2026-12-11; after the slideshow pull request #130 is merged): two
   leftovers in `LoginView`.** (1) `readableAuthError` still holds the
   developer's note about the callback URL. Since U17 a cancelled Google
   sign-in never reaches it, so the `if` and its three lines can go, and
