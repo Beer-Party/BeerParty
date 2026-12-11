@@ -992,7 +992,7 @@ applied on 2026-11-26.
   sheet as no error (`AppleSignIn.isCancellation`). Do the same for
   Google: no message after a cancel, with the "was this a cancel" check
   as a small tested function. Found 2026-12-08.
-- [ ] **U18: opening a lobby most likely announces "Widget quick add
+- [x] **U18 (done 2026-12-11): opening a lobby most likely announces "Widget quick add
   activated." every time.** The "Lock Screen Quick Add" switch reports
   every change of its value (`QuickAddWidgetSection`, `onChange`), also
   when the lobby screen sets it itself. When a lobby with quick add on is
