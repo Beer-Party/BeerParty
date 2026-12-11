@@ -1198,10 +1198,8 @@ struct LobbyView: View {
   @MainActor
   private func setQuickAddWidgetEnabled(_ enabled: Bool) async {
     guard enabled else {
-      // The switch also reports here when this screen put it back itself (a
-      // refusal below, a lobby seen closing). The buttons of this lobby are
-      // gone by then and the line on screen says why; buttons of another
-      // lobby are not this switch's to end.
+      // Only a tap on the switch comes here, not this screen putting it
+      // back itself. Buttons of another lobby are not this switch's to end.
       guard liveActivityService.activeContext()?.lobbyID == lobbyID else { return }
       liveActivityService.endContext()
       statusMessage = "Widget quick add deactivated."
