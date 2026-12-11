@@ -1,6 +1,7 @@
 import XCTest
 @testable import BeerParty
 
+@MainActor
 final class LocationSettingsLoadTests: XCTestCase {
 
   private let sharing = LocationSharingSettings(shareForeground: true, shareBackground: true)
