@@ -95,8 +95,6 @@ struct LoginView: View {
               endPoint: .center
             )
           )
-        Circle()
-          .strokeBorder(.white.opacity(0.55), lineWidth: 1)
         Image(systemName: "mug.fill")
           .font(.system(size: 38, weight: .semibold))
           .foregroundStyle(.white)
@@ -216,7 +214,7 @@ struct LoginView: View {
       // Closing Google's sheet is not an error, as with Apple's below.
       message = GoogleSignIn.isCancellation(error)
         ? ""
-        : "Google sign-in failed: \(readableAuthError(error))"
+        : "Google sign-in failed: \(UserFacingError.message(couldNot: "sign in", error: error))"
     }
   }
 
@@ -260,13 +258,5 @@ struct LoginView: View {
         message = "Apple sign-in failed: \(UserFacingError.message(couldNot: "sign in", error: error))"
       }
     }
-  }
-
-  private func readableAuthError(_ error: Error) -> String {
-    let nsError = error as NSError
-    if nsError.domain == ASWebAuthenticationSessionError.errorDomain && nsError.code == 1 {
-      return "Authentication was canceled. If this happened automatically, check callback URL config in Supabase and Google."
-    }
-    return UserFacingError.message(couldNot: "sign in", error: error)
   }
 }
