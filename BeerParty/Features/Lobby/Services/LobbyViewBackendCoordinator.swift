@@ -152,8 +152,8 @@ struct LobbyViewBackendCoordinator {
     try await backendService.deleteLobby(lobbyID: lobbyID)
   }
 
-  func fetchLocationSharingSettings(userID: UUID) async -> LocationSharingSettings {
-    await backendService.fetchLocationSharingSettings(userID: userID)
+  func fetchLocationSharingSettings(userID: UUID) async throws -> LocationSharingSettings {
+    try await backendService.fetchLocationSharingSettings(userID: userID)
   }
 
   func saveLocationSharingPreference(

@@ -46,6 +46,9 @@ struct LobbyView: View {
   @State private var locationRows: [MemberLocationData] = []
   @State private var currentUserShareForeground = false
   @State private var currentUserShareBackground = false
+  // True once the two switches above show what is saved: read from the
+  // profile, or set by hand on this screen. Until then they are a guess.
+  @State private var hasLocationSettings = false
   @State private var hasCenteredMap = false
   @State private var hasEndedLocationSharing = false
   // "Made it home" was sent with sharing on: no position is uploaded for the
@@ -1012,15 +1015,33 @@ struct LobbyView: View {
   private func loadLocationExperience() async {
     guard let currentUserID else { return }
 
-    let settings = await backendCoordinator.fetchLocationSharingSettings(userID: currentUserID)
-    currentUserShareForeground = settings.shareForeground
-    currentUserShareBackground = settings.shareBackground
+    // This runs at every load, also on pull-to-refresh. A request that
+    // failed is not "sharing off": the switches, the tracking and the stored
+    // position stay as they are (B36).
+    let loaded = try? await backendCoordinator.fetchLocationSharingSettings(userID: currentUserID)
+    let step = LocationSettingsLoad.step(loaded: loaded, hasEarlierSettings: hasLocationSettings)
+    switch step {
+    case .use(let settings):
+      currentUserShareForeground = settings.shareForeground
+      currentUserShareBackground = settings.shareBackground
+      hasLocationSettings = true
+    case .keepEarlier:
+      break
+    case .unknown:
+      // Not in a lobby whose live updates have ended: nothing is shared
+      // there, and its "closed" line matters more.
+      if shouldContinueLiveUpdates {
+        statusMessage = LocationSettingsLoad.unknownMessage
+      }
+    }
 
     locationTrackingService.onLocationUpdate = { location in
       Task { await handleOwnLocationUpdate(location) }
     }
 
-    refreshLocationTrackingState()
+    if step.appliesToTracking {
+      refreshLocationTrackingState()
+    }
     await refreshMemberLocations()
   }
 
@@ -1083,6 +1104,8 @@ struct LobbyView: View {
         shareForeground: currentUserShareForeground,
         shareBackground: currentUserShareForeground && currentUserShareBackground
       )
+      // What the switches show is saved now, whatever the load said.
+      hasLocationSettings = true
       // The first upload after this may say that it failed; later ones do not.
       reportsNextLocationFailure = currentUserShareForeground
       refreshLocationTrackingState()

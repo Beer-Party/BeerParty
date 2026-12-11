@@ -659,7 +659,7 @@ applied on 2026-11-26.
   (the load is one function); only first-time setup may save a form that
   was never filled from the server. "May this form be saved" as a small
   tested function (editing or not, loaded or not). Found 2026-12-10.
-- [ ] **B36: one failed request switches location sharing off and takes
+- [x] **B36 (done 2026-12-11): one failed request switches location sharing off and takes
   the member off the map.** `LobbyBackendService.fetchLocationSharingSettings`
   reads the profile and answers any failure with "foreground off,
   background off". `LobbyView.loadLocationExperience` runs at every load
