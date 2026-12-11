@@ -645,7 +645,7 @@ applied on 2026-11-26.
   `endContext()` calls the check that `handleLobbyGone` has. "Reuse, replace
   or refuse" as a small tested function. Needs a device; CI cannot show the
   Lock Screen. Found 2026-12-08.
-- [ ] **B35: saving the profile after it failed to load wipes the photo
+- [x] **B35 (done 2026-12-11): saving the profile after it failed to load wipes the photo
   and the sharing switches.** `ProfileSetupView.loadExistingProfileIfAvailable`
   answers a failed request on "Edit Profile" with "Could not load profile.
   You can still create one now." and leaves the form empty: no weight, no
