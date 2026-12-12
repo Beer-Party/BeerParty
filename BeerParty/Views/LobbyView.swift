@@ -29,9 +29,8 @@ struct LobbyView: View {
   @State private var lastBacSyncedAt: Date?
   @State private var lastBacSyncedValue: Double?
   @State private var lastDrinkCursor: Date?
-  @State private var revealedInviteCode: String?
-  @State private var shareableInviteCode: String?
-  @State private var isRevealingInviteCode: Bool = false
+  // The invite code of the header: being fetched, shown, kept for sharing.
+  @State private var inviteCodeReveal = InviteCodeReveal()
   @State private var hideInviteCodeTask: Task<Void, Never>?
   @State private var isLifecycleActionLoading: Bool = false
   // The first of the two taps that closing, deleting and leaving ask for.
@@ -115,9 +114,9 @@ struct LobbyView: View {
         LobbyHeaderSection(
           lobbyName: lobbyName,
           isLobbyActive: isLobbyActive,
-          isRevealingInviteCode: isRevealingInviteCode,
-          revealedInviteCode: revealedInviteCode,
-          shareableInviteCode: shareableInviteCode,
+          isRevealingInviteCode: inviteCodeReveal.isFetching,
+          revealedInviteCode: inviteCodeReveal.shown,
+          shareableInviteCode: inviteCodeReveal.shareable,
           onRevealInviteCode: { Task { await revealInviteCodeTemporarily() } }
         )
         .aeroRows()
@@ -1249,25 +1248,25 @@ struct LobbyView: View {
   }
 
   @MainActor
-  // Fetches and shows the lobby invite code briefly, then hides it again.
+  // Fetches and shows the lobby invite code briefly, then hides it again
+  // (see `InviteCodeReveal`).
   private func revealInviteCodeTemporarily() async {
-    isRevealingInviteCode = true
-    defer { isRevealingInviteCode = false }
+    inviteCodeReveal.beginFetching()
 
     do {
       let inviteCode = try await backendCoordinator.revealInviteCode(lobbyID: lobbyID)
-      revealedInviteCode = inviteCode
-      shareableInviteCode = inviteCode
+      let showing = inviteCodeReveal.show(inviteCode)
       hideInviteCodeTask?.cancel()
       hideInviteCodeTask = Task {
-        try? await Task.sleep(nanoseconds: 10_000_000_000)
+        try? await Task.sleep(nanoseconds: UInt64(InviteCodeReveal.window * 1_000_000_000))
         if !Task.isCancelled {
           await MainActor.run {
-            revealedInviteCode = nil
+            inviteCodeReveal.hide(showing: showing)
           }
         }
       }
     } catch {
+      inviteCodeReveal.fetchFailed()
       statusMessage = UserFacingError.message(couldNot: "show the invite code", error: error)
     }
   }
