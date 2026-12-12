@@ -16,63 +16,68 @@ struct LobbyActionsSection: View {
           // every phone in the lobby.
           Label(MadeItHomeOnce.sentLine, systemImage: "checkmark.circle.fill")
             .font(.system(.headline, design: .rounded))
-            .foregroundStyle(AeroTheme.leaf)
+            .foregroundStyle(AeroTheme.aqua)
             .frame(maxWidth: .infinity)
             .frame(height: 56)
             .background(
-              AeroTheme.leaf.opacity(0.18),
+              AeroTheme.aqua.opacity(0.16),
               in: RoundedRectangle(cornerRadius: 14, style: .continuous)
             )
             .padding(.horizontal, 18)
         }
 
         ForEach(LobbyActions.items(for: state), id: \.kind) { item in
-          actionGlassButton(item)
+          actionButton(item)
         }
       }
       .listRowBackground(Color.clear)
     }
   }
 
-  /// The colour each action glows in, from the theme: the good news in the
-  /// app's own aqua, the end of the evening in dusk, and the two that take
-  /// something away in the warm tones.
-  private func glow(for kind: LobbyActions.Kind) -> Color {
-    switch kind {
-    case .madeItHome: return AeroTheme.aqua
-    case .closingTime: return AeroTheme.dusk
-    case .deleteLobby: return AeroTheme.coral
-    case .leaveLobby: return AeroTheme.amber
+  /// One palette for the whole section (issue #147): the main action is the
+  /// theme's glossy aqua button, the others are plain glass. Which is which
+  /// is decided by `LobbyActions.emphasis`.
+  @ViewBuilder
+  private func actionButton(_ item: LobbyActions.Item) -> some View {
+    switch LobbyActions.emphasis(for: item.kind) {
+    case .main:
+      // The gloss button dims itself when it is off.
+      Button {
+        onAction(item.kind)
+      } label: {
+        label(for: item)
+      }
+      .buttonStyle(AeroGlossButtonStyle())
+      .padding(.horizontal, 18)
+      .disabled(item.isDisabled)
+    case .quiet:
+      glassButton(item, words: .white)
+    case .warning:
+      glassButton(item, words: AeroTheme.coral)
     }
   }
 
-  private func actionGlassButton(_ item: LobbyActions.Item) -> some View {
-    let tint = glow(for: item.kind)
-    // Glass tinted with the action's colour; the text stays white so it reads
-    // on every tint.
-    return Button {
+  /// A button of plain glass. The glass style does not dim by itself, so it
+  /// is done here.
+  private func glassButton(_ item: LobbyActions.Item, words: Color) -> some View {
+    Button {
       onAction(item.kind)
     } label: {
-      Text(item.title)
-        .font(.system(.headline, design: .rounded))
-        .foregroundStyle(.white)
-        .frame(maxWidth: .infinity)
-        .frame(height: 56)
+      label(for: item)
+        .foregroundStyle(words)
     }
     .buttonStyle(LiquidGlassButtonStyle())
-    .background(
-      // Tinted glass, the colour stronger at the top and fading downwards,
-      // as on the theme's main button.
-      LinearGradient(
-        colors: [tint.opacity(0.42), tint.opacity(0.20)],
-        startPoint: .top,
-        endPoint: .bottom
-      ),
-      in: RoundedRectangle(cornerRadius: 14, style: .continuous)
-    )
     .padding(.horizontal, 18)
-    .shadow(color: tint.opacity(0.35), radius: 8, x: 0, y: 0)
     .opacity(item.isDisabled ? 0.45 : 1)
     .disabled(item.isDisabled)
+  }
+
+  /// The same size for every button of the section, and for the "You made
+  /// it home" line that takes a button's place.
+  private func label(for item: LobbyActions.Item) -> some View {
+    Text(item.title)
+      .font(.system(.headline, design: .rounded))
+      .frame(maxWidth: .infinity)
+      .frame(height: 56)
   }
 }
