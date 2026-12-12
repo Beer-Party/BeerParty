@@ -691,6 +691,84 @@ applied on 2026-11-26.
   small tested function in `LockScreenQuickAdd.swift`, which both targets
   see. Wait until the pull request for B32 is merged: it changes the same
   file. Found 2026-12-10.
+- [ ] **B38: an invite code can be used once, for ever.** The table
+  `lobbies` has the rule `lobbies_invite_code_key UNIQUE (invite_code)`
+  (`supabase/schema.sql`, section 2): no two lobbies may have the same
+  code, closed ones included. Friends who made a lobby with the code
+  "beer" last Friday cannot use "beer" again this Friday; the host is
+  told "That invite code is already in use. Pick a different one." When
+  the old lobby with that code belongs to strangers it is worse: the
+  app's own check (`lobbiesHolding`) cannot see a closed lobby of other
+  people, finds nothing, and the insert is then refused by the database
+  with a general "Couldn't create the lobby" and no word about the
+  code. Every lobby ever made takes one more word away, for everybody.
+  The index next to the rule, `ux_lobbies_invite_code_active` (unique
+  among open lobbies only), shows what was meant. Fix in two parts.
+  Migration file: drop `lobbies_invite_code_key` and keep the index.
+  App: let `lobbiesHolding` ask for open lobbies only
+  (`.eq("is_active", value: true)`, as `joinLobby` does), and answer a
+  refused insert whose error is a unique violation (code 23505) with
+  the "already in use" sentence; "is this a unique violation" as a
+  small tested function. Until the migration of B29 is applied, a
+  lobby older than 24 hours that its host has not opened since still
+  counts as open and keeps its code. Check that `create_lobby` in
+  `20261127120000_join_and_create_lobby_functions.sql` (S11) treats
+  codes the same way. Found 2026-12-12.
+- [ ] **B39: without a connection the hub most likely says "Please sign
+  in again", empties the list and hides "Sign Out".**
+  `PreLobbyView.loadInitialData` asks for the session at every
+  appearance of the hub and on pull-to-refresh. When the saved sign-in
+  is more than an hour old, asking for the session means renewing it
+  over the network, and that throws when there is no connection (the
+  cellar bar). The `catch` then treats this as "not signed in": it sets
+  `memberLobbies = []` (B13 keeps the list for a failed lobby request,
+  but not for this one), removes the photo, and writes "Could not load
+  session. Please sign in again." There is nowhere to sign in on this
+  screen, and the "Sign Out" button is only drawn while
+  `currentUserID` is known, so it disappears as well. The user is
+  signed in the whole time; `AuthViewModel` decides that, and it shows
+  the login screen when the session is really gone. Fix: on a failure
+  keep `currentUserID`, the list and the photo as they are, and say
+  "Couldn't load your lobbies. Check your connection and pull down to
+  try again." (`UserFacingError`); take the user's id from
+  `authVM.userId` so "Sign Out" and "Edit Profile" stay. "What the hub
+  keeps after a failed load" as a small tested function. Not
+  reproduced on a phone: try with flight mode, an hour after the last
+  use. Found 2026-12-12.
+- [ ] **B40: two motions can be open at once, and one of them cannot be
+  voted on.** "One active motion at a time" is only checked on the
+  phone: `createMotion` in `LobbyView` looks at its own list, which is
+  up to 30 seconds old, and the database has no such rule (the insert
+  rule `motions_insert_member` only asks for membership of an open
+  lobby; there is no unique index on `motions`). Two members who each
+  propose a place within the same half minute both succeed. Every
+  phone then shows only the newer one (`activeMotion` takes the newest
+  open motion); the older one is in neither "Active Motion" nor "Past
+  Motions" until its voting time is over, nobody can vote on it, and
+  it fails with whatever votes it had. Its proposer saw "Motion opened
+  for voting." Fix in two parts. Migration file: a unique index on
+  `motions (lobby_id) where status = 'active'`, written so that it
+  first closes all but the newest open motion of each lobby (otherwise
+  the index cannot be built). App: answer the refused insert (unique
+  violation, the function of B38) with "There is already an active
+  motion." and reload the motions at once, so the other proposal
+  appears. `needs-owner` only for applying the file. Found 2026-12-12.
+- [ ] **B41: "Motion time: Head towards ..." can be announced twice.**
+  `notifyMotionArrivalIfNeeded` in `LobbyBackendService` first reads the
+  motion, and when `notified_at` is empty it writes the time and adds
+  the "motion due" note. The write itself only asks for `passed =
+  true`, not for `notified_at` still being empty. Two phones whose
+  30-second timers fall into the same second both read "empty", both
+  write, and both add a note; every other phone then announces the
+  motion twice (`LobbyEventFeed.merge` cannot pair two notes from the
+  same source), the second time over whatever the user was doing. The
+  migration of S4 step 2 makes the database refuse the second write,
+  but it is not applied yet and the app should not rely on it. Fix:
+  add `.is("notified_at", value: nil)` to the update, so the database
+  lets only the first phone through (the code already returns false
+  when no row was changed), and let `LobbyEventFeed.merge` treat two
+  "motion due" notes for the same motion as one, with a test. Found
+  2026-12-12.
 
 ## 3. Code health
 
@@ -859,6 +937,18 @@ applied on 2026-11-26.
   2026-12-10 because #130 deletes the lines right above the first and
   reworks the screen around the second. No behaviour changes. Found
   2026-12-10.
+- [ ] **Q15 (after the palette pull requests #148 and #150 are merged):
+  two colours in the theme that nothing uses.** Issue #147 gave the app
+  one palette: aqua as the only accent, coral for words of warning.
+  `AeroTheme.amber` and `AeroTheme.dusk` (`AppVisualTheme.swift`) were
+  the colours of "Leave Lobby", "Closing Time" and two slides; after
+  #148 and #150 nothing reads them. They could not be deleted in those
+  pull requests, because each had to build without the other. Delete
+  the two constants (search for `.amber` and `.dusk` first), and check
+  that `AeroTheme.leaf` is read only by `chartPalette`; if so, move the
+  value into the palette's list and delete the constant too, so that a
+  later screen cannot pick up a colour outside the palette by its
+  name. No behaviour changes. Found 2026-12-12.
 
 ## 4. UX
 
