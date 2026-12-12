@@ -104,9 +104,9 @@ struct MemberMapSection: View {
 
   /// One member on the map: the photo in a glowing ring and the name on a
   /// small pane of dark glass, readable on any map colour. Aqua for the
-  /// others, green for the user's own pin.
+  /// others, a white ring for the user's own pin.
   private func pin(for row: MemberLocationData) -> some View {
-    let tone = MemberMapPins.isOwn(row, currentUserID: currentUserID) ? AeroTheme.leaf : AeroTheme.aqua
+    let tone = MemberMapPins.isOwn(row, currentUserID: currentUserID) ? Color.white : AeroTheme.aqua
     return VStack(spacing: 4) {
       avatarImage(for: row.profilePicPath)
         .frame(width: 38, height: 38)

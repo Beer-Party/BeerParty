@@ -45,7 +45,7 @@ struct MotionsSection: View {
         if let targetLimitMessage {
           Text(targetLimitMessage)
             .font(.footnote)
-            .foregroundStyle(.red)
+            .foregroundStyle(AeroTheme.coral)
         }
 
         Picker("In", selection: $delayMinutes) {
@@ -84,7 +84,9 @@ struct MotionsSection: View {
               if let passed = motion.passed {
                 Text(passed ? "Passed" : "Did not pass")
                   .font(.caption.weight(.semibold))
-                  .foregroundStyle(passed ? AeroTheme.leaf : Color.red)
+                  // Aqua for a motion that carried, quiet white for one
+                  // that did not: neither is an error.
+                  .foregroundStyle(passed ? AeroTheme.aqua : Color.white.opacity(0.65))
               }
               Text(motion.createdAt, format: .dateTime.hour().minute())
                 .font(.caption2)

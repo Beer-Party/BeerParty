@@ -39,7 +39,7 @@ struct AddDrinkSection: View {
       if let limitMessage = draft.limitMessage {
         Text(limitMessage)
           .font(.footnote)
-          .foregroundStyle(.red)
+          .foregroundStyle(AeroTheme.coral)
       }
 
       // For a drink that is logged late. "Now" unless the user says otherwise.
