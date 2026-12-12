@@ -749,6 +749,11 @@ applied on 2026-11-26.
     `LobbySystemEvent` that nothing called are gone. View code only, so no
     new unit tests. Left as before: the state and loading code. A first
     cut for it is in `docs/agent/log/2026-12-11-lobby-view-part-17.md`.
+  - [x] Part 18, 2026-12-12: the invite code of the header (being
+    fetched, shown for ten seconds, kept for sharing) moved to
+    `InviteCodeReveal`, with unit tests; three `@State` properties became
+    one. Left: the rest of the state and loading code, in the groups
+    listed in the log of part 17.
 - [x] **Q3: fetch member avatars in one query.** `fetchLobbyAnalytics` and
   `fetchMemberLocations` run one `profiles` request per member, the second one every
   20 seconds. Done 2026-11-16.
