@@ -39,7 +39,7 @@ struct MakeLobbyView: View {
           if let nameLimitMessage {
             Text(nameLimitMessage)
               .font(.footnote)
-              .foregroundStyle(.red)
+              .foregroundStyle(AeroTheme.coral)
           }
         } header: {
           Text("New Lobby")
