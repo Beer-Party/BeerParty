@@ -67,7 +67,7 @@ struct LiveBACSection: View {
           .fill(
             LinearGradient(
               colors: isCurrentUser
-                ? [AeroTheme.aqua, AeroTheme.leaf]
+                ? [AeroTheme.sky, AeroTheme.aqua]
                 : [AeroTheme.sky.opacity(0.55), AeroTheme.aqua.opacity(0.70)],
               startPoint: .leading,
               endPoint: .trailing

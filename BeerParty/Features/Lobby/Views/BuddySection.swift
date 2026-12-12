@@ -39,7 +39,8 @@ struct BuddySection: View {
 
   /// The headline with its sign, and the two numbers side by side.
   private func comparisonPane(_ comparison: BuddyComparisonData) -> some View {
-    let tone = Self.tone(for: comparison.standing)
+    // One tone for ahead, behind and level: none of them is "good".
+    let tone = AeroTheme.aqua
     return VStack(alignment: .leading, spacing: 10) {
       HStack(spacing: 10) {
         bubble(symbol: Self.symbol(for: comparison.standing), tone: tone)
@@ -88,16 +89,6 @@ struct BuddySection: View {
   /// The theme's small glossy bubble with a symbol.
   private func bubble(symbol: String, tone: Color) -> some View {
     AeroBubble(symbol: symbol, tone: tone)
-  }
-
-  /// Aqua for ahead and behind alike (neither is "good"), green for level.
-  private static func tone(for standing: BuddyStanding) -> Color {
-    switch standing {
-    case .ahead, .behind:
-      return AeroTheme.aqua
-    case .level:
-      return AeroTheme.leaf
-    }
   }
 
   private static func symbol(for standing: BuddyStanding) -> String {

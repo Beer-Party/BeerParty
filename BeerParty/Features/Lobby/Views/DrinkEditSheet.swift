@@ -27,7 +27,7 @@ struct DrinkEditSheet: View {
           if let limitMessage = draft.limitMessage {
             Text(limitMessage)
               .font(.footnote)
-              .foregroundStyle(.red)
+              .foregroundStyle(AeroTheme.coral)
           }
         } header: {
           Text("Drink Details")
