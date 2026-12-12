@@ -82,6 +82,19 @@ final class LobbyActionsTests: XCTestCase {
     XCTAssertEqual(item(.leaveLobby, in: guest)?.isDisabled, true)
   }
 
+  func testOnlyMadeItHomeIsTheMainButton() {
+    XCTAssertEqual(LobbyActions.emphasis(for: .madeItHome), .main)
+    for kind in [LobbyActions.Kind.closingTime, .deleteLobby, .leaveLobby] {
+      XCTAssertNotEqual(LobbyActions.emphasis(for: kind), .main)
+    }
+  }
+
+  func testOnlyDeletingIsMarkedAsAWarning() {
+    XCTAssertEqual(LobbyActions.emphasis(for: .deleteLobby), .warning)
+    XCTAssertEqual(LobbyActions.emphasis(for: .closingTime), .quiet)
+    XCTAssertEqual(LobbyActions.emphasis(for: .leaveLobby), .quiet)
+  }
+
   func testEveryButtonAppearsAtMostOnce() {
     let states = [
       LobbyActions.Situation(isCreator: true),
