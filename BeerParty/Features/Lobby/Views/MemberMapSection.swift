@@ -12,7 +12,7 @@ struct MemberMapSection: View {
   let isAppActive: Bool
   /// The members with a live location.
   let rows: [MemberLocationData]
-  /// The signed-in user: their own pin is green and called "You".
+  /// The signed-in user: their own pin has a white ring and is called "You".
   let currentUserID: UUID?
   @Binding var mapPosition: MapCameraPosition
   @Binding var sharesInForeground: Bool
