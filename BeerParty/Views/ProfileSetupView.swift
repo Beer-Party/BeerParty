@@ -113,7 +113,7 @@ struct ProfileSetupView: View {
               }
               .buttonStyle(.plain)
               .font(.footnote.weight(.semibold))
-              .foregroundStyle(AeroTheme.amber)
+              .foregroundStyle(AeroTheme.aqua)
               .padding(.top, 2)
               .disabled(isLoading)
             }
@@ -131,7 +131,7 @@ struct ProfileSetupView: View {
           if let weightLimitMessage {
             Text(weightLimitMessage)
               .font(.footnote)
-              .foregroundStyle(.red)
+              .foregroundStyle(AeroTheme.coral)
           }
 
           // The app's own control, as on the graph's "2h / 5h / All"; the
@@ -157,7 +157,7 @@ struct ProfileSetupView: View {
           if let ageLimitMessage {
             Text(ageLimitMessage)
               .font(.footnote)
-              .foregroundStyle(.red)
+              .foregroundStyle(AeroTheme.coral)
           }
 
           Picker("Gender", selection: $gender) {
