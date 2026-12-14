@@ -49,7 +49,7 @@ struct ActiveMotionSection: View {
             if hasVoted {
               Text("You already voted.")
                 .font(.subheadline.weight(.semibold))
-                .foregroundStyle(AeroTheme.leaf)
+                .foregroundStyle(AeroTheme.aqua)
             } else {
               HStack(spacing: 12) {
                 Button(voteInFlightID == motion.id ? "Voting..." : "Aye 🏴‍☠️") {

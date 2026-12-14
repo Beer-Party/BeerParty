@@ -78,7 +78,7 @@ struct DrinkHistorySection: View {
           Button {
             onEdit(drink)
           } label: {
-            chip("Edit", symbol: "pencil", tone: AeroTheme.aqua)
+            chip("Edit", symbol: "pencil", tone: AeroTheme.aqua, glass: AeroTheme.aqua.opacity(0.20))
           }
           .buttonStyle(.borderless)
           .disabled(busyDrinkID == drink.id)
@@ -86,7 +86,9 @@ struct DrinkHistorySection: View {
           Button(role: .destructive) {
             onDelete(drink)
           } label: {
-            chip("Delete", symbol: "trash", tone: Self.warning)
+            // Coral words on plain glass: the warm tone is a colour of
+            // words in this app, never of a button.
+            chip("Delete", symbol: "trash", tone: AeroTheme.coral, glass: Color.white.opacity(0.10))
           }
           .buttonStyle(.borderless)
           .disabled(busyDrinkID == drink.id)
@@ -98,10 +100,6 @@ struct DrinkHistorySection: View {
     }
     .padding(.vertical, 4)
   }
-
-  /// The warm red for "Delete". The same tone as `AeroTheme.coral`, which
-  /// pull request #107 adds; use that one here once both are merged.
-  private static let warning = Color(red: 1.00, green: 0.42, blue: 0.46)
 
   /// A small glossy bubble with the drink's symbol, made like the theme's
   /// main button: blue with light on its upper half for a drink with
@@ -135,8 +133,9 @@ struct DrinkHistorySection: View {
       .accessibilityHidden(true)
   }
 
-  /// The face of a small action under a drink: a tinted capsule of glass.
-  private func chip(_ title: String, symbol: String, tone: Color) -> some View {
+  /// The face of a small action under a drink: a capsule of glass, with
+  /// the words in `tone`.
+  private func chip(_ title: String, symbol: String, tone: Color, glass: Color) -> some View {
     HStack(spacing: 5) {
       Image(systemName: symbol)
         .accessibilityHidden(true)
@@ -146,6 +145,6 @@ struct DrinkHistorySection: View {
     .foregroundStyle(tone)
     .padding(.horizontal, 12)
     .padding(.vertical, 6)
-    .background(tone.opacity(0.20), in: Capsule())
+    .background(glass, in: Capsule())
   }
 }
