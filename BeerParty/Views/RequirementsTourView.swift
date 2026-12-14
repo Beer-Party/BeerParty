@@ -10,11 +10,10 @@ struct RequirementsTourView: View {
   @Environment(\.dismiss) private var dismiss
   @State private var tour = RequirementsTour()
 
-  /// One colour of light per page.
-  private static let tones: [Color] = [AeroTheme.aqua, AeroTheme.amber, AeroTheme.dusk]
-
+  /// The light of every page is the app's one accent (issue #147); the
+  /// pages differ by their symbols and words.
   private func tone(for page: Int) -> Color {
-    Self.tones[page % Self.tones.count]
+    AeroTheme.aqua
   }
 
   var body: some View {

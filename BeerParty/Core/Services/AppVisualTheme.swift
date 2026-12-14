@@ -1,9 +1,16 @@
 import SwiftUI
 
 /// The app's look: deep water with light in it. Dark, calm surfaces with a lot
-/// of room, as in health apps such as Oura, and the glass, gloss, aqua and
-/// fresh green of the "Frutiger Aero" years. Colours and shapes that more than
-/// one screen uses live here, so the screens stay in step.
+/// of room, as in health apps such as Oura, and the glass, gloss and aqua of
+/// the "Frutiger Aero" years. Colours and shapes that more than one screen
+/// uses live here, so the screens stay in step.
+///
+/// One palette (issue #147): the dark blues of the background, white glass,
+/// and a single accent, `aqua` (with `sky`, the blue it runs into). A button
+/// is either the glossy aqua one or plain glass; none has a colour of its
+/// own. `coral` is the only warm tone, and only a colour of words: error
+/// lines and deleting. The chart is the one exception, because its lines
+/// must be told apart.
 ///
 /// No outlines: a pane or a button is told from the background by its own
 /// light (frosted glass, a gloss on the upper part) and by its shadow, never
@@ -17,15 +24,17 @@ enum AeroTheme {
   static let aqua = Color(red: 0.20, green: 0.80, blue: 0.93)
   /// The deeper blue that aqua runs into on glossy surfaces.
   static let sky = Color(red: 0.10, green: 0.48, blue: 0.90)
-  /// "Live", "active", good news.
+  /// Green. Only the second line of the chart uses it; states such as
+  /// "active" are aqua.
   static let leaf = Color(red: 0.50, green: 0.88, blue: 0.46)
-  /// Actions that end something for everyone or cannot be undone ("Delete
-  /// Lobby"): a warm red that still belongs to the water palette.
+  /// The one warm tone, for words only: error lines, and actions that
+  /// cannot be undone ("Delete Lobby", "Delete" under a drink).
   static let coral = Color(red: 1.00, green: 0.42, blue: 0.46)
-  /// Actions that only concern the user and want a second look ("Leave
-  /// Lobby").
+  /// Not part of the palette any more; to be removed once no open pull
+  /// request uses it.
   static let amber = Color(red: 1.00, green: 0.72, blue: 0.30)
-  /// The end of the evening ("Closing Time"): dusk over the water.
+  /// Not part of the palette any more; to be removed once no open pull
+  /// request uses it.
   static let dusk = Color(red: 0.56, green: 0.50, blue: 1.00)
   /// The two tones of a glossy button, dark enough for white text on top.
   static let buttonTop = Color(red: 0.05, green: 0.52, blue: 0.74)
@@ -49,7 +58,7 @@ enum AeroTheme {
 }
 
 /// The background of a screen: a dark blue gradient with three soft lights
-/// (aqua top left, blue on the right, green at the bottom). Nothing moves, so
+/// (aqua top left, blue on the right, aqua at the bottom). Nothing moves, so
 /// it costs no battery.
 struct AeroBackground: View {
   var body: some View {
@@ -72,7 +81,7 @@ struct AeroBackground: View {
         endRadius: 300
       )
       RadialGradient(
-        colors: [AeroTheme.leaf.opacity(0.16), .clear],
+        colors: [AeroTheme.aqua.opacity(0.14), .clear],
         center: UnitPoint(x: 0.2, y: 1.05),
         startRadius: 0,
         endRadius: 380
@@ -134,14 +143,14 @@ struct AeroRowBackground: View {
   }
 }
 
-/// A small capsule that says whether something is live: green "ACTIVE", or a
+/// A small capsule that says whether something is live: aqua "ACTIVE", or a
 /// muted grey for the other state.
 struct AeroStatusPill: View {
   let text: String
   let isActive: Bool
 
   var body: some View {
-    let tone = isActive ? AeroTheme.leaf : Color.white.opacity(0.65)
+    let tone = isActive ? AeroTheme.aqua : Color.white.opacity(0.65)
     Text(text)
       .font(.caption2.bold())
       .padding(.horizontal, 8)

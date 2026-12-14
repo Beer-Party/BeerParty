@@ -28,7 +28,7 @@ struct LobbyLoginView: View {
           if let nicknameLimitMessage {
             Text(nicknameLimitMessage)
               .font(.footnote)
-              .foregroundStyle(.red)
+              .foregroundStyle(AeroTheme.coral)
           }
 
           // Shown as typed, so a typo is seen before "Join" is tapped.
