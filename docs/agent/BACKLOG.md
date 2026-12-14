@@ -236,6 +236,58 @@ applied on 2026-11-26.
   - [x] First step (2026-12-09): the BAC write no longer carries
     `updated_at`, so it cannot make an old position look fresh.
   - [ ] Second step, owner decides: keep uploading the BAC or stop.
+- [ ] **S15: a profile photo whose save failed stays in the public
+  bucket for good.** `ProfileSetupView.saveProfile` first uploads the
+  chosen photo under a new name (`ProfilePhotoPath.newPath`, one name per
+  second) and then writes the profile row. When that second request
+  fails (connection drops, server error), the screen says "Couldn't save
+  your profile" and returns; the file just uploaded is left in
+  `profile_pics`, and no profile points at it. The chosen photo is still
+  selected, so every further tap on "Save" uploads it again under
+  another name. When a save finally works, only the photo the profile
+  pointed at before is deleted (`ProfilePhotoPath.replacedPath`); the
+  ones from the failed tries are never named again by anything. The
+  bucket is public (S9), so each of them can be fetched by its link for
+  as long as it exists, and the user has no way to remove them. Fix in
+  the app: when the profile write fails after an upload in the same
+  call, delete that file again (`removeProfileImage`, best effort), or
+  keep its path and use it for the next try instead of uploading again.
+  "Which file to delete after a failed save" as a small tested function
+  next to `replacedPath` (never the file the profile still points at:
+  the upload can fall back to the old name, `legacyPath`, which then is
+  the saved photo). `saveProfile` is changed by the open pull request
+  for B35 (#141); do this after it is merged. For S7 (deleting an
+  account), note that a user's folder can hold more than one file.
+  Found 2026-12-13.
+- [ ] **S16: a position can be written into a lobby while its member is
+  leaving it.** `LobbyView.leaveLobby` sends the four deletes
+  (`drinks`, `member_state`, `lobby_member_bac_params`,
+  `lobby_members`) while location sharing is still running; sharing is
+  stopped only afterwards, when the screen goes away (`onDisappear`
+  calls `endLocationSharing`). A new position in those seconds (the
+  member is walking, or the re-send of `LocationResend` is due) goes
+  through `upsertMemberLocation`, which is an upsert: it creates the
+  `member_state` row again, with coordinates, after it was deleted. The
+  database allows that (`member_state_insert_self` while the membership
+  row is still there, `ms_insert_self` (S11) also after it). Usually
+  the clearing in `endLocationSharing` then empties the coordinates
+  again, but the two requests can arrive in the other order; then the
+  position of someone who has left stays in the lobby, is drawn on the
+  other members' maps under the name "Member" (`fetchMemberLocations`
+  falls back to that name for a row without a membership) until it is
+  five minutes old, and is stored until the clean-up of S5 removes it
+  (after an hour). In
+  every case a `member_state` row is left behind in a lobby the user is
+  no longer in. The window is a few seconds, and it only matters once
+  "Leave Lobby" really deletes (B27). "Delete Lobby" has the same order
+  but removes all rows with the lobby. Fix in the app: stop the updates
+  and set `hasEndedLocationSharing` before the first delete request
+  (`handleOwnLocationUpdate` already refuses then), and start them
+  again with `refreshLocationTrackingState` when leaving failed. "May a
+  position still be uploaded" is already one `guard`; put "leaving" into
+  it as a tested function. `endLocationSharing` and the lines around it
+  are changed by the open pull request for B36 (#142); do this after it
+  is merged. Found 2026-12-13.
 
 ## 2. Bugs
 
@@ -1107,3 +1159,27 @@ applied on 2026-11-26.
   banner still appears after a real tap, and that the refusals of B34
   (Live Activities off, lobby closed) still put the switch back. Found
   2026-12-10.
+- [ ] **U19: a drink logged for earlier in the evening cannot be
+  corrected, not even a second after adding it.** Follow-up of U13.
+  The 15 minutes for "Edit" and "Delete" count from `consumed_at`, the
+  time the drink was drunk (`DrinkHistory.canModify`, `updateDrink`,
+  `deleteDrink`, and the rules in
+  `20261129110000_leave_lobby_and_own_drink_rules.sql`), because
+  `drinks` has no column for when the row was added. A drink added with
+  "When: 15 minutes ago" or earlier therefore has no "Edit" or "Delete"
+  from the start: a slip (0.5 l typed as 5, wine instead of beer, the
+  same drink added twice) stays in the user's BAC and on everybody's
+  graph for the night. U13 could only warn about it in the form
+  ("Check it before adding"); the column it named as the real fix
+  waited for S1, which is done. Fix in two steps. Migration file: add
+  `created_at timestamptz not null default now()` to `drinks` (existing
+  rows get the time of the migration, which only matters for fifteen
+  minutes) and let the update and delete rules ask for `created_at >=
+  now() - interval '15 minutes'`; write it so that it also works when
+  the file of B27 has not been applied yet (create the two rules if they
+  are missing). App, after an owner has applied it: read `created_at`
+  with the drinks, let `DrinkHistory.canModify` and the two requests
+  use it (falling back to `consumed_at` when the column is missing in
+  the answer), and drop the warning line from `DrinkTime`. The database
+  sets the time, so a phone with a wrong clock no longer shortens or
+  lengthens its own window. Found 2026-12-13.
