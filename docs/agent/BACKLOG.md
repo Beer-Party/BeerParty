@@ -212,6 +212,29 @@ applied on 2026-11-26.
   `supabase/migrations/20261204110000_no_rights_for_signed_out_clients.sql`
   (section 0); `needs-owner` from here, an owner applies it. No app change
   was needed.
+- [ ] **S17: the database takes drinks for a lobby that closed long ago,
+  and for any time of day.** The only rule for new rows in `drinks`,
+  "user inserts own drinks" (`supabase/schema.sql`, section 6), asks for
+  membership and the user's own id. That the lobby is open is checked on
+  the phone alone (`insertDrink` reads `is_active` first, the Lock Screen
+  buttons do since B11), and so is the time (`DrinkTime.resolved`: not in
+  the future, not before the lobby was made). An older or modified app
+  can add drinks to last month's lobby, or one dated next week, which
+  then is in every member's graph and in "Live BAC". B11 left the database
+  rule "for S1"; S1 is done and no item took it up. `motions` already
+  has it (`motions_insert_member` asks for `is_active`). It cannot simply
+  be copied: "lobby closed" and "made it home" are still written as rows
+  in `drinks` after the lobby has closed (B5), with 0 ml and 0 %. Fix as
+  a migration file: replace the rule by one that asks, for a row with
+  `volume_ml > 0`, also for an open lobby and for `consumed_at` between
+  the lobby's `created_at` and a few minutes from now (phone clocks
+  differ), and leaves rows with 0 ml as they are until B5 step 4 removes
+  them. No app change: the app already answers a closed lobby before it
+  sends, and a refused insert is shown as "Couldn't add the drink". Check
+  against a local database built from `supabase/schema.sql` that a
+  member's drink, the "lobby closed" row and a "made it home" after
+  closing still pass. `needs-owner` only for applying the file. Found
+  2026-12-14.
 - [ ] **S14 `needs-owner` (first step done): the BAC that every phone uploads is read by nobody, and
   each upload makes an old map position look fresh.**
   `syncCurrentUserBACIfNeeded` writes the user's BAC to
@@ -627,6 +650,25 @@ applied on 2026-11-26.
   was seen before, so nothing is said twice), and do not move the cursor
   forward on an own insert; "the cursor after an own drink" as a small
   tested function. Found 2026-12-08.
+- [ ] **B42: pulling down to refresh in a lobby most likely fails half
+  way with "Couldn't load the lobby".** `LobbyView` runs
+  `loadLobbyAnalytics` directly in `.refreshable`. SwiftUI may cancel the
+  task of a refresh when the view is drawn again, and the requests in it
+  then fail as cancelled; this load changes the screen's state at its
+  first line (`isLoadingAnalytics = true`) and again after every step.
+  The hub had this and wraps its reload in a task of its own
+  (`PreLobbyView`, "Own task: the reload changes view state, and SwiftUI
+  can cancel the refresh task"); the lobby screen never got the same.
+  When it happens the status line says "Couldn't load the lobby. Please
+  try again." although the connection is fine, and whatever came after
+  the cancelled step (BAC values, location setting, motions) keeps its
+  old state. Pull-to-refresh is what several messages and comments point
+  the user to ("manual refresh still reloads everything"). Fix: the same
+  wrapping as in the hub, and let `UserFacingError` know a cancelled
+  request (`CancellationError`, `URLError.cancelled`) so that callers can
+  stay silent for it; "is this a cancellation" as a small tested
+  function. Not reproduced: pull down in an open lobby a few times and
+  watch the status line. Found 2026-12-14.
 - [x] **B34: Lock Screen quick add says "activated" when nothing was
   started, and can show another lobby's name.** `LobbyLiveActivityService`
   starts the activity with `try?` and never asks
