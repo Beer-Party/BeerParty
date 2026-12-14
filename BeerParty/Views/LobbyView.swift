@@ -64,10 +64,9 @@ struct LobbyView: View {
   /// True once the current user has sent "Made it home" in this lobby: found
   /// among the lobby's rows when the screen loads, or sent a moment ago.
   @State private var hasSentMadeItHome = false
-  @State private var motionTargetText: String = ""
-  @State private var motionDelayMinutes: Int = 15
+  // The form for a new motion: destination, minutes, "is being sent".
+  @State private var motionProposal = MotionProposal()
   @State private var motions: [LobbyMotion] = []
-  @State private var isCreatingMotion = false
   @State private var isRefreshingMotions = false
   @State private var motionVoteInFlightID: UUID?
   @State private var isPastMotionsExpanded = false
@@ -227,9 +226,9 @@ struct LobbyView: View {
 
         MotionsSection(
           isLobbyActive: isLobbyActive,
-          targetText: $motionTargetText,
-          delayMinutes: $motionDelayMinutes,
-          isCreating: isCreatingMotion,
+          targetText: $motionProposal.targetText,
+          delayMinutes: $motionProposal.delayMinutes,
+          isCreating: motionProposal.isSending,
           hasActiveMotion: activeMotion != nil,
           pastMotions: motions.filter { !$0.isActive },
           isPastExpanded: $isPastMotionsExpanded,
@@ -852,36 +851,34 @@ struct LobbyView: View {
 
   @MainActor
   private func createMotion() async {
-    guard isLobbyActive else {
-      statusMessage = "Lobby is closed. Cannot create motions."
-      return
-    }
-    guard activeMotion == nil else {
-      statusMessage = "There is already an active motion."
-      return
-    }
-    guard let currentUserNickname else {
-      statusMessage = "Could not determine your nickname."
-      return
-    }
-    let target = motionTargetText.trimmingCharacters(in: .whitespacesAndNewlines)
-    guard !target.isEmpty else { return }
-
-    isCreatingMotion = true
-    defer { isCreatingMotion = false }
-
-    do {
-      _ = try await backendCoordinator.createMotion(
-        lobbyID: lobbyID,
-        targetText: target,
-        delayMinutes: motionDelayMinutes,
-        proposerNickname: currentUserNickname
-      )
-      motionTargetText = ""
-      statusMessage = "Motion opened for voting."
-      await refreshMotionsIfNeeded(force: true)
-    } catch {
-      statusMessage = UserFacingError.message(couldNot: "create the motion", error: error)
+    // Whether it may be sent, and with which words, is decided by
+    // MotionProposal; this screen sends it and says how it went.
+    let attempt = motionProposal.begin(
+      isLobbyActive: isLobbyActive,
+      hasActiveMotion: activeMotion != nil,
+      nickname: currentUserNickname
+    )
+    switch attempt {
+    case .refused(let message):
+      statusMessage = message
+    case .nothingTyped:
+      break
+    case .send(let target, let delayMinutes, let proposerNickname):
+      // "Creating..." stays until the list has been read again, as before.
+      defer { motionProposal.finish() }
+      do {
+        _ = try await backendCoordinator.createMotion(
+          lobbyID: lobbyID,
+          targetText: target,
+          delayMinutes: delayMinutes,
+          proposerNickname: proposerNickname
+        )
+        motionProposal.created()
+        statusMessage = "Motion opened for voting."
+        await refreshMotionsIfNeeded(force: true)
+      } catch {
+        statusMessage = UserFacingError.message(couldNot: "create the motion", error: error)
+      }
     }
   }
 
