@@ -59,6 +59,9 @@ struct ProfileSetupView: View {
   @State private var message: String = ""
   @State private var isLoading: Bool = false
   @State private var isSigningOut: Bool = false
+  // Whether the form was filled from the saved profile. On "Edit Profile" a
+  // form that was not must never be saved (see `ProfileFormSave`).
+  @State private var profileLoad: ProfileFormLoad = .loading
 
   private let genderOptions = [
     "Male",
@@ -198,6 +201,25 @@ struct ProfileSetupView: View {
           .aeroRows()
         }
 
+        // "Edit Profile" whose saved profile did not arrive: the form is
+        // empty and must not be saved. Its own pane, so that no other
+        // message can take the way out off the screen.
+        if ProfileFormSave.offersRetry(isEditingExisting: isEditingExisting, load: profileLoad) {
+          Section {
+            Text(ProfileFormSave.loadFailedMessage)
+              .font(.footnote)
+              .foregroundStyle(.secondary)
+
+            Button("Try again") {
+              Task { await loadProfile() }
+            }
+            .buttonStyle(.plain)
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(AeroTheme.aqua)
+          }
+          .aeroRows()
+        }
+
         // The one main action of the screen: the glossy button, on its own
         // below the panes.
         Section {
@@ -205,7 +227,7 @@ struct ProfileSetupView: View {
             Task { await saveProfile() }
           }
           .buttonStyle(AeroGlossButtonStyle())
-          .disabled(isLoading || !canSubmit)
+          .disabled(isLoading || !canSubmit || !maySaveForm)
           .listRowInsets(EdgeInsets())
           .listRowBackground(Color.clear)
         }
@@ -310,6 +332,11 @@ struct ProfileSetupView: View {
     selectedPhotoData != nil || profilePicURL != nil
   }
 
+  /// False on "Edit Profile" until the saved profile has filled the form.
+  private var maySaveForm: Bool {
+    ProfileFormSave.maySave(isEditingExisting: isEditingExisting, load: profileLoad)
+  }
+
   private var canSubmit: Bool {
     guard backendWeightPounds != nil else { return false }
     guard let age = Int(ageText), age > 0 else { return false }
@@ -379,8 +406,18 @@ struct ProfileSetupView: View {
   private func loadExistingProfileIfAvailable() async {
     guard gender.isEmpty else { return }
     gender = genderOptions.first ?? ""
+    await loadProfile()
+  }
 
-    guard let userId = authVM.userId else { return }
+  /// Fills the form from the saved profile. Also behind "Try again".
+  @MainActor
+  private func loadProfile() async {
+    profileLoad = .loading
+
+    guard let userId = authVM.userId else {
+      profileLoad = .failed
+      return
+    }
 
     do {
       let profile: UserProfile = try await supabase
@@ -401,10 +438,11 @@ struct ProfileSetupView: View {
       shareLocationBackground = profile.shareLocationBackground
       profilePicPath = profile.profilePicPath
       profilePicURL = imageService.publicImageURL(for: profile.profilePicPath)
+      profileLoad = .loaded
     } catch {
-      if isEditingExisting {
-        message = "Could not load profile. You can still create one now."
-      }
+      // First-time setup always lands here: there is no profile yet. On
+      // "Edit Profile" the pane with "Try again" appears.
+      profileLoad = .failed
     }
   }
 
@@ -458,6 +496,10 @@ struct ProfileSetupView: View {
       message = "No active session. Please sign in again."
       return
     }
+
+    // The button is off in this case; this is the same check once more,
+    // right before the write that would replace the saved profile.
+    guard maySaveForm else { return }
 
     guard let weight = backendWeightPounds, let age = Int(ageText), age > 0,
           weightLimitMessage == nil, ageLimitMessage == nil
