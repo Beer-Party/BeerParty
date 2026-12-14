@@ -11,6 +11,30 @@ enum LobbyActions {
     case leaveLobby
   }
 
+  /// How much a button stands out. The app has one accent, aqua: the main
+  /// action is the glossy aqua button, every other one is plain glass. No
+  /// button has a colour of its own; the one that cannot be undone for
+  /// anybody is told by the colour of its words alone.
+  enum Emphasis: Equatable {
+    /// The glossy aqua button.
+    case main
+    /// Plain glass, white words.
+    case quiet
+    /// Plain glass, the words in the theme's warning tone.
+    case warning
+  }
+
+  /// "Made it home" is what the section is for. "Delete Lobby" removes the
+  /// lobby and everything in it for every member. "Closing Time" and "Leave
+  /// Lobby" ask for a second tap, but need no colour.
+  static func emphasis(for kind: Kind) -> Emphasis {
+    switch kind {
+    case .madeItHome: return .main
+    case .closingTime, .leaveLobby: return .quiet
+    case .deleteLobby: return .warning
+    }
+  }
+
   /// One button of the section.
   struct Item: Equatable {
     let kind: Kind
