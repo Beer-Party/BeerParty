@@ -131,7 +131,7 @@ struct MemberLocationData: Identifiable {
   var id: UUID { userId }
 }
 
-struct LocationSharingSettings {
+struct LocationSharingSettings: Equatable {
   let shareForeground: Bool
   let shareBackground: Bool
 }
@@ -957,22 +957,20 @@ struct LobbyBackendService {
     return memberRows.map(\.userId)
   }
 
-  func fetchLocationSharingSettings(userID: UUID) async -> LocationSharingSettings {
-    do {
-      let profile: UserProfile = try await supabase
-        .from("profiles")
-        .select("id,weight,age,gender,profile_pic_path,share_location_foreground,share_location_background")
-        .eq("id", value: userID)
-        .single()
-        .execute()
-        .value
-      return LocationSharingSettings(
-        shareForeground: profile.shareLocationForeground,
-        shareBackground: profile.shareLocationBackground
-      )
-    } catch {
-      return LocationSharingSettings(shareForeground: false, shareBackground: false)
-    }
+  // Throws when the profile cannot be read. A failure is not "sharing off":
+  // the caller decides what a missing answer means (`LocationSettingsLoad`).
+  func fetchLocationSharingSettings(userID: UUID) async throws -> LocationSharingSettings {
+    let profile: UserProfile = try await supabase
+      .from("profiles")
+      .select("id,weight,age,gender,profile_pic_path,share_location_foreground,share_location_background")
+      .eq("id", value: userID)
+      .single()
+      .execute()
+      .value
+    return LocationSharingSettings(
+      shareForeground: profile.shareLocationForeground,
+      shareBackground: profile.shareLocationBackground
+    )
   }
 
   func upsertMemberLocation(
