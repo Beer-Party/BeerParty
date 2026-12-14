@@ -13,7 +13,6 @@ private enum LockScreenAero {
   static let abyss = Color(red: 0.02, green: 0.06, blue: 0.14)
   static let ocean = Color(red: 0.03, green: 0.20, blue: 0.34)
   static let aqua = Color(red: 0.20, green: 0.80, blue: 0.93)
-  static let leaf = Color(red: 0.50, green: 0.88, blue: 0.46)
   static let buttonTop = Color(red: 0.05, green: 0.52, blue: 0.74)
   static let buttonBottom = Color(red: 0.06, green: 0.36, blue: 0.78)
 }
@@ -36,12 +35,13 @@ struct BeerPartyWidgetLiveActivity: Widget {
           Spacer(minLength: 8)
 
           // The activity only exists while quick add is on for an open lobby.
+          // Aqua, as the "ACTIVE" pill in the app: the one accent.
           Text("LIVE")
             .font(.system(.caption2, design: .rounded).bold())
-            .foregroundStyle(LockScreenAero.leaf)
+            .foregroundStyle(LockScreenAero.aqua)
             .padding(.horizontal, 8)
             .padding(.vertical, 3)
-            .background(LockScreenAero.leaf.opacity(0.18), in: Capsule())
+            .background(LockScreenAero.aqua.opacity(0.18), in: Capsule())
         }
 
         if (context.state.shouldShowMotionVote ?? false), let target = context.state.activeMotionTargetText {
