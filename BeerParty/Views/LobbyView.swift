@@ -74,10 +74,8 @@ struct LobbyView: View {
   @State private var isLobbyGone = false
   @State private var isShowingLobbyGoneAlert = false
   @State private var isDrinkHistoryExpanded = false
-  @State private var editingDrink: LobbyDrink?
-  @State private var editDraft = DrinkDraft()
-  @State private var isSavingDrinkEdit = false
-  @State private var drinkMutationInFlightID: UUID?
+  // The "Edit Drink" sheet, and the drink being saved or deleted right now.
+  @State private var drinkCorrection = DrinkCorrection()
   @State private var bacSnapshotCache = BACSnapshotCache()
   // "Made it home", "lobby closed" and "motion due" as read so far, from the
   // prefixed rows in `drinks` and from `lobby_events` (see LobbyEventFeed).
@@ -238,9 +236,9 @@ struct LobbyView: View {
         DrinkHistorySection(
           drinks: currentUserDrinkHistory,
           isExpanded: $isDrinkHistoryExpanded,
-          busyDrinkID: drinkMutationInFlightID,
+          busyDrinkID: drinkCorrection.deletingID,
           canModify: { canModifyDrink($0) },
-          onEdit: { beginEditingDrink($0) },
+          onEdit: { drinkCorrection.begin($0) },
           onDelete: { drink in Task { await deleteDrink(drink) } }
         )
         .aeroRows()
@@ -292,12 +290,12 @@ struct LobbyView: View {
     .onReceive(liveTimer) { _ in
       Task { await refreshLockScreenAccessToken() }
     }
-    .sheet(item: $editingDrink) { drink in
+    .sheet(item: editedDrink) { drink in
       DrinkEditSheet(
-        draft: $editDraft,
-        isSaving: isSavingDrinkEdit,
+        draft: $drinkCorrection.draft,
+        isSaving: drinkCorrection.isSaving,
         canModify: canModifyDrink(drink),
-        onCancel: { editingDrink = nil },
+        onCancel: { drinkCorrection.close() },
         onSave: { Task { await saveDrinkEdit(drink) } }
       )
     }
@@ -434,31 +432,38 @@ struct LobbyView: View {
     syncLiveActivityContext()
   }
 
-  private func beginEditingDrink(_ drink: LobbyDrink) {
-    editDraft = DrinkDraft(editing: drink)
-    editingDrink = drink
+  // The drink in the "Edit Drink" sheet. The sheet sets it to nil when it is
+  // swiped away.
+  private var editedDrink: Binding<LobbyDrink?> {
+    Binding(
+      get: { drinkCorrection.editing },
+      set: { if $0 == nil { drinkCorrection.close() } }
+    )
   }
 
   @MainActor
   private func saveDrinkEdit(_ drink: LobbyDrink) async {
-    guard canModifyDrink(drink) else {
-      statusMessage = "Drinks can only be edited within 15 minutes of being added."
-      editingDrink = nil
+    let changes: DrinkCorrection.Changes
+    switch drinkCorrection.save(drink, canModify: canModifyDrink(drink)) {
+    case .refused(let message):
+      statusMessage = message
       return
+    case .incomplete:
+      return
+    case .send(let toSend):
+      changes = toSend
     }
-    guard let parsedEditVolumeMl = editDraft.volumeMl, let parsedEditAbv = editDraft.abv else { return }
 
-    isSavingDrinkEdit = true
     statusMessage = ""
-    defer { isSavingDrinkEdit = false }
+    defer { drinkCorrection.finishSaving() }
 
     do {
       let updatedDrink = try await backendCoordinator.updateDrink(
         lobbyID: lobbyID,
-        drinkID: drink.id,
-        name: editDraft.trimmedName,
-        volumeMl: parsedEditVolumeMl,
-        abv: parsedEditAbv
+        drinkID: changes.drinkID,
+        name: changes.name,
+        volumeMl: changes.volumeMl,
+        abv: changes.abv
       )
 
       if let index = drinks.firstIndex(where: { $0.id == updatedDrink.id }) {
@@ -466,7 +471,7 @@ struct LobbyView: View {
         drinks.sort { $0.consumedAt < $1.consumedAt }
       }
 
-      editingDrink = nil
+      drinkCorrection.saved()
       statusMessage = "Updated \(updatedDrink.name)."
       await syncCurrentUserBACIfNeeded(at: Date(), force: true)
       syncLiveActivityContext()
@@ -477,14 +482,13 @@ struct LobbyView: View {
 
   @MainActor
   private func deleteDrink(_ drink: LobbyDrink) async {
-    guard canModifyDrink(drink) else {
-      statusMessage = "Drinks can only be deleted within 15 minutes of being added."
+    guard drinkCorrection.beginDeleting(drink, canModify: canModifyDrink(drink)) else {
+      statusMessage = DrinkCorrection.deleteRefusal
       return
     }
 
-    drinkMutationInFlightID = drink.id
     statusMessage = ""
-    defer { drinkMutationInFlightID = nil }
+    defer { drinkCorrection.finishDeleting() }
 
     do {
       try await backendCoordinator.deleteDrink(lobbyID: lobbyID, drinkID: drink.id)
@@ -765,7 +769,7 @@ struct LobbyView: View {
   }
 
   private var isDrinkMutationInFlight: Bool {
-    isSubmitting || isSavingDrinkEdit || drinkMutationInFlightID != nil
+    isSubmitting || drinkCorrection.isBusy
   }
 
   // Every two minutes: reloads the whole drink list, so other members' edits and
@@ -838,7 +842,7 @@ struct LobbyView: View {
     liveActivityService.endContext(ofLobby: lobbyID)
     isQuickAddWidgetEnabled = false
     endLocationSharing()
-    editingDrink = nil
+    drinkCorrection.close()
     focusedDrinkInput = nil
     isShowingLobbyGoneAlert = true
   }
