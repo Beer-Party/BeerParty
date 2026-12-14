@@ -233,6 +233,29 @@ enum LobbyOpenState: Equatable {
   }
 }
 
+/// What a Lock Screen drink button does once it knows the lobby's state.
+enum LobbyQuickAddStep: Equatable {
+  /// Send the drink. Also without an answer about the lobby: the database
+  /// still refuses what it must.
+  case addDrink
+  /// Nothing can be added to this lobby again: forget the saved sign-in for
+  /// the buttons, take the buttons away and show the sentence.
+  case end(message: String)
+
+  static let closedMessage = "This lobby is closed. Drinks can no longer be added."
+
+  static func step(for state: LobbyOpenState) -> LobbyQuickAddStep {
+    switch state {
+    case .open, .unknown:
+      return .addDrink
+    case .closed:
+      return .end(message: closedMessage)
+    case .gone:
+      return .end(message: LobbyOpenState.goneMessage)
+    }
+  }
+}
+
 /// Reads a time as the database sends it (a `timestamptz` column, for example
 /// "2026-11-28T20:15:30.123456+00:00"), with or without fractions of a second.
 /// The one place for this: the app and the Lock Screen buttons both use it.

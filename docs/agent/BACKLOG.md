@@ -676,7 +676,7 @@ applied on 2026-11-26.
   setting" in the status line and leave the stored position alone.
   "Which settings to use after a load" (loaded, failed with earlier
   ones, failed without) as a small tested function. Found 2026-12-10.
-- [ ] **B37: a lobby found closed from the Lock Screen keeps the saved
+- [x] **B37 (done 2026-12-11): a lobby found closed from the Lock Screen keeps the saved
   sign-in.** `QuickAddDrinkIntent.perform` ends the Live Activity when the
   lobby turns out to be closed, but leaves the saved quick-add context in
   the app group; only the "deleted" case removes it
