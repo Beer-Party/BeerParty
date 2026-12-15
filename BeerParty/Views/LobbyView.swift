@@ -50,6 +50,9 @@ struct LobbyView: View {
   @State private var hasLocationSettings = false
   @State private var hasCenteredMap = false
   @State private var hasEndedLocationSharing = false
+  // True from the tap on "Leave Lobby" until leaving has failed. Nothing is
+  // written into this member's `member_state` row in that time (S16).
+  @State private var isLeavingLobby = false
   // "Made it home" was sent with sharing on: no position is uploaded for the
   // rest of this visit to the lobby screen, unless the user switches sharing
   // off and on again. The saved profile setting is not changed.
@@ -1010,6 +1013,13 @@ struct LobbyView: View {
 
   @MainActor
   private func refreshLocationTrackingState() {
+    // A load that ends while "Leave Lobby" is running must not start
+    // tracking again.
+    guard !isLeavingLobby else {
+      locationTrackingService.stopTracking()
+      return
+    }
+
     guard shouldContinueLiveUpdates else {
       endLocationSharing()
       return
@@ -1077,10 +1087,19 @@ struct LobbyView: View {
     }
   }
 
+  private var mayUploadOwnLocation: Bool {
+    OwnLocationUpload.isAllowed(
+      sharesLocation: currentUserShareForeground,
+      hasEndedSharing: hasEndedLocationSharing,
+      isPausedAfterHome: isSharingPausedAfterHome,
+      continuesLiveUpdates: shouldContinueLiveUpdates,
+      isLeavingLobby: isLeavingLobby
+    )
+  }
+
   @MainActor
   private func handleOwnLocationUpdate(_ location: CLLocation, isResend: Bool = false) async {
-    guard currentUserShareForeground, !hasEndedLocationSharing, !isSharingPausedAfterHome,
-          shouldContinueLiveUpdates else { return }
+    guard mayUploadOwnLocation else { return }
     guard let currentUserID else { return }
 
     // New positions keep coming while walking. Without signal each one fails,
@@ -1117,8 +1136,7 @@ struct LobbyView: View {
   private func resendOwnLocationIfDue() async {
     let lastLocation = locationTrackingService.lastLocation
     guard LocationResend.isDue(
-      isSharing: currentUserShareForeground && !hasEndedLocationSharing
-        && !isSharingPausedAfterHome && shouldContinueLiveUpdates,
+      isSharing: mayUploadOwnLocation,
       isLocationAllowed: LocationTrackingPlan.step(
         wantsTracking: true,
         status: locationTrackingService.authorizationStatus
@@ -1360,12 +1378,21 @@ struct LobbyView: View {
     isLifecycleActionLoading = true
     defer { isLifecycleActionLoading = false }
 
+    // Stop writing positions before the first row is deleted. An upload is
+    // an upsert: arriving after the delete it would put this member's
+    // position back into the lobby (S16).
+    isLeavingLobby = true
+    locationTrackingService.stopTracking()
+
     do {
       try await backendCoordinator.leaveLobby(lobbyID: lobbyID)
       liveActivityService.endContext(ofLobby: lobbyID)
       isQuickAddWidgetEnabled = false
       dismiss()
     } catch {
+      // Still a member: share again as the switches say.
+      isLeavingLobby = false
+      refreshLocationTrackingState()
       statusMessage = UserFacingError.message(couldNot: "leave the lobby", error: error)
     }
   }
@@ -1391,7 +1418,8 @@ struct LobbyView: View {
   @MainActor
   // Periodically upserts this user's computed BAC into member_state.
   private func syncCurrentUserBACIfNeeded(at timestamp: Date, force: Bool = false) async {
-    guard shouldContinueLiveUpdates else { return }
+    // This write is an upsert into `member_state` as well.
+    guard shouldContinueLiveUpdates, !isLeavingLobby else { return }
     let minSyncIntervalSeconds: TimeInterval = 240
     if !force, let lastSyncedAt = lastBacSyncedAt, timestamp.timeIntervalSince(lastSyncedAt) < minSyncIntervalSeconds {
       return

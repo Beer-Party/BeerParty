@@ -282,7 +282,7 @@ applied on 2026-11-26.
   for B35 (#141); do this after it is merged. For S7 (deleting an
   account), note that a user's folder can hold more than one file.
   Found 2026-12-13.
-- [ ] **S16: a position can be written into a lobby while its member is
+- [x] **S16: a position can be written into a lobby while its member is
   leaving it.** `LobbyView.leaveLobby` sends the four deletes
   (`drinks`, `member_state`, `lobby_member_bac_params`,
   `lobby_members`) while location sharing is still running; sharing is
