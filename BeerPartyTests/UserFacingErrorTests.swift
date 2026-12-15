@@ -61,4 +61,26 @@ final class UserFacingErrorTests: XCTestCase {
       "This photo could not be made small enough. Please choose a different one."
     )
   }
+
+  // B42: a request that was called off is not a failure to report.
+  func testACancelledTaskIsACancellation() {
+    XCTAssertTrue(UserFacingError.isCancellation(CancellationError()))
+  }
+
+  func testACancelledRequestIsACancellation() {
+    XCTAssertTrue(UserFacingError.isCancellation(URLError(.cancelled)))
+    XCTAssertTrue(
+      UserFacingError.isCancellation(NSError(domain: NSURLErrorDomain, code: NSURLErrorCancelled))
+    )
+  }
+
+  func testRealFailuresAreNotCancellations() {
+    XCTAssertFalse(UserFacingError.isCancellation(URLError(.notConnectedToInternet)))
+    XCTAssertFalse(UserFacingError.isCancellation(URLError(.timedOut)))
+    XCTAssertFalse(UserFacingError.isCancellation(LobbyLifecycleError.lobbyClosed))
+    // The same number in another domain means something else.
+    XCTAssertFalse(
+      UserFacingError.isCancellation(NSError(domain: "SomeOtherDomain", code: NSURLErrorCancelled))
+    )
+  }
 }

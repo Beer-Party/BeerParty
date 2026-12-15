@@ -280,7 +280,10 @@ struct LobbyView: View {
       await loadLobbyAnalytics()
     }
     .refreshable {
-      await loadLobbyAnalytics()
+      // Own task, as in the hub: the reload changes view state at every
+      // step, and SwiftUI can cancel the refresh task (and the request
+      // with it) when the view updates.
+      await Task { await loadLobbyAnalytics() }.value
     }
     .task {
       // Auth events include the hourly token refresh.
@@ -653,6 +656,8 @@ struct LobbyView: View {
         handleLobbyGone()
         return
       }
+      // A load that was called off (the screen went away) has not failed.
+      guard !UserFacingError.isCancellation(error) else { return }
       statusMessage = UserFacingError.message(couldNot: "load the lobby", error: error)
     }
   }
