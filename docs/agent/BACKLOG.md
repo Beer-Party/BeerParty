@@ -259,7 +259,7 @@ applied on 2026-11-26.
   - [x] First step (2026-12-09): the BAC write no longer carries
     `updated_at`, so it cannot make an old position look fresh.
   - [ ] Second step, owner decides: keep uploading the BAC or stop.
-- [ ] **S15: a profile photo whose save failed stays in the public
+- [x] **S15: a profile photo whose save failed stays in the public
   bucket for good.** `ProfileSetupView.saveProfile` first uploads the
   chosen photo under a new name (`ProfilePhotoPath.newPath`, one name per
   second) and then writes the profile row. When that second request

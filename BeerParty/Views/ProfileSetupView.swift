@@ -55,6 +55,8 @@ struct ProfileSetupView: View {
   @State private var profilePicURL: URL?
   @State private var selectedPhotoItem: PhotosPickerItem?
   @State private var selectedPhotoData: Data?
+  // Photos uploaded by a "Save" whose profile write then failed (S15).
+  @State private var unsavedUploads = UnsavedPhotoUploads()
 
   @State private var message: String = ""
   @State private var isLoading: Bool = false
@@ -509,14 +511,26 @@ struct ProfileSetupView: View {
     }
 
     var nextProfilePicPath = profilePicPath
+    // The chosen photo and where it lies in the bucket, for the case that
+    // the profile write below fails.
+    var chosenPhotoUpload: (photo: Data, path: String)?
 
     if let selectedPhotoData {
-      do {
-        let normalized = try imageService.normalizeForUpload(selectedPhotoData)
-        nextProfilePicPath = try await imageService.uploadProfileImage(normalized, userId: userId)
-      } catch {
-        message = UserFacingError.message(couldNot: "upload your profile photo", error: error)
-        return
+      if let alreadyUploaded = unsavedUploads.pathToReuse(for: selectedPhotoData) {
+        // The last try uploaded this photo and then failed to save the
+        // profile. Use that file; do not upload it under one more name.
+        nextProfilePicPath = alreadyUploaded
+        chosenPhotoUpload = (selectedPhotoData, alreadyUploaded)
+      } else {
+        do {
+          let normalized = try imageService.normalizeForUpload(selectedPhotoData)
+          let uploadedPath = try await imageService.uploadProfileImage(normalized, userId: userId)
+          nextProfilePicPath = uploadedPath
+          chosenPhotoUpload = (selectedPhotoData, uploadedPath)
+        } catch {
+          message = UserFacingError.message(couldNot: "upload your profile photo", error: error)
+          return
+        }
       }
     }
 
@@ -536,14 +550,20 @@ struct ProfileSetupView: View {
         .upsert(profile)
         .execute()
 
-      // The profile now points at the new photo, so the one before it can go.
+      // The profile now points at the new photo, so the one before it can
+      // go, and with it the files of earlier tries that failed.
+      var outdated = unsavedUploads.leftovers(saved: nextProfilePicPath, userID: userId)
       if let replaced = ProfilePhotoPath.replacedPath(
         old: profilePicPath,
         new: nextProfilePicPath,
         userID: userId
-      ) {
-        await imageService.removeProfileImage(path: replaced)
+      ), !outdated.contains(replaced) {
+        outdated.append(replaced)
       }
+      for path in outdated {
+        await imageService.removeProfileImage(path: path)
+      }
+      unsavedUploads = UnsavedPhotoUploads()
       profilePicPath = nextProfilePicPath
 
       await authVM.refreshProfileState()
@@ -553,6 +573,11 @@ struct ProfileSetupView: View {
         dismiss()
       }
     } catch {
+      // The photo is in the bucket, the profile does not point at it. Keep
+      // its place for the next tap on "Save".
+      if let chosenPhotoUpload {
+        unsavedUploads.saveFailed(photo: chosenPhotoUpload.photo, path: chosenPhotoUpload.path)
+      }
       message = UserFacingError.message(couldNot: "save your profile", error: error)
     }
   }
