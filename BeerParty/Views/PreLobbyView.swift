@@ -283,11 +283,17 @@ struct PreLobbyView: View {
       await loadProfileSummary(for: session.user.id)
       await loadMemberLobbies(for: session.user.id)
     } catch {
-      currentUserID = nil
-      currentUserEmail = nil
-      memberLobbies = []
-      profilePicURL = nil
-      status = "Could not load session. Please sign in again."
+      // Without a connection the session cannot be renewed. That is not
+      // "signed out": keep the user, the list and the photo, and say what
+      // failed where a failed lobby request says it too (B39).
+      let kept = HubFailedLoad.kept(shownUserID: currentUserID, signedInUserID: authVM.userId)
+      currentUserID = kept.userID
+      if !kept.keepsShownData {
+        currentUserEmail = nil
+        memberLobbies = []
+        profilePicURL = nil
+      }
+      lobbyLoadError = UserFacingError.message(couldNot: "load your lobbies", error: error)
     }
   }
 

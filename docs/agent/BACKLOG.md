@@ -808,7 +808,7 @@ applied on 2026-11-26.
   counts as open and keeps its code. Check that `create_lobby` in
   `20261127120000_join_and_create_lobby_functions.sql` (S11) treats
   codes the same way. Found 2026-12-12.
-- [ ] **B39: without a connection the hub most likely says "Please sign
+- [x] **B39: without a connection the hub most likely says "Please sign
   in again", empties the list and hides "Sign Out".**
   `PreLobbyView.loadInitialData` asks for the session at every
   appearance of the hub and on pull-to-refresh. When the saved sign-in
