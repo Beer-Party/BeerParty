@@ -838,12 +838,16 @@ struct LobbyBackendService {
 
     let notifyRequest = MotionNotifiedUpdateRequest(notifiedAt: Date())
 
+    // "Still empty" is asked again in the write itself: of two phones that
+    // both read "not announced yet" in the same second, the database lets
+    // one through, and the other gets no row back and adds no note (B41).
     let updatedRows: [MotionNotificationRow] = try await supabase
       .from("motions")
       .update(notifyRequest, returning: .representation)
       .eq("id", value: motionID)
       .eq("lobby_id", value: lobbyID)
       .eq("passed", value: true)
+      .is("notified_at", value: nil)
       .select("id")
       .execute()
       .value

@@ -142,8 +142,12 @@ enum LobbyEventFeed {
   /// - Each row has at most one twin, the nearest in time, and two rows from
   ///   the same source are never twins. So two real "made it home" taps by
   ///   one member, each written twice, stay two notices.
+  /// - A motion is due once. A second "motion due" note for a motion that
+  ///   already has one from the same source (two phones announced it in the
+  ///   same second, or a phone on an older version did, B41) is the same
+  ///   notice again, whoever wrote it.
   /// A twin fills in what the known notice lacked and takes over the event's
-  /// time; it is not announced again.
+  /// time; it is not announced again. Neither is a repeated "motion due".
   static func merge(
     known: [LobbyNotice],
     incoming: [LobbyNotice]
@@ -169,6 +173,14 @@ enum LobbyEventFeed {
         twin.nickname = twin.nickname ?? notice.nickname
         twin.targetText = twin.targetText ?? notice.targetText
         all[twinIndex] = twin
+      } else if let repeatedIndex = repeatedMotionDueIndex(of: notice, in: all) {
+        // Nothing new to say. A later event still moves the notice's time
+        // forward, so that the next poll (`eventCursor`) asks for what
+        // comes after it and not for this row again.
+        if let eventId = notice.eventId, notice.at > all[repeatedIndex].at {
+          all[repeatedIndex].eventId = eventId
+          all[repeatedIndex].at = notice.at
+        }
       } else {
         all.append(notice)
         freshIndices.append(all.count - 1)
@@ -182,6 +194,14 @@ enum LobbyEventFeed {
     if let drinkRowId = incoming.drinkRowId, known.drinkRowId == drinkRowId { return true }
     if let eventId = incoming.eventId, known.eventId == eventId { return true }
     return false
+  }
+
+  /// The known "motion due" notice for the motion that `notice` names, if
+  /// there is one. Only asked when `notice` found no twin, so the known one
+  /// has already been seen from the source `notice` comes from.
+  private static func repeatedMotionDueIndex(of notice: LobbyNotice, in all: [LobbyNotice]) -> Int? {
+    guard notice.kind == .motionDue, let motion = notice.motionId else { return nil }
+    return all.firstIndex { $0.kind == .motionDue && $0.motionId == motion }
   }
 
   private static func nearestTwinIndex(of notice: LobbyNotice, in all: [LobbyNotice]) -> Int? {
