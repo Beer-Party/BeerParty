@@ -926,6 +926,16 @@ applied on 2026-11-26.
     `InviteCodeReveal`, with unit tests; three `@State` properties became
     one. Left: the rest of the state and loading code, in the groups
     listed in the log of part 17.
+  - [x] Part 19, 2026-12-13: the form for a new motion moved to
+    `MotionProposal`, with unit tests; three `@State` properties became
+    one.
+  - [x] Part 20, 2026-12-14: the "Edit Drink" sheet's state and the drink
+    being deleted moved to `DrinkCorrection`, with unit tests; four
+    `@State` properties became one.
+  - [x] Part 21, 2026-12-16: the list of motions, "is being read again"
+    and the vote on its way moved to `LobbyMotionList`, with unit tests;
+    three `@State` properties became one. Left: location, quick add,
+    lifecycle, then drinks and the load itself (log of part 17).
 - [x] **Q3: fetch member avatars in one query.** `fetchLobbyAnalytics` and
   `fetchMemberLocations` run one `profiles` request per member, the second one every
   20 seconds. Done 2026-11-16.
