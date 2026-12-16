@@ -24,18 +24,9 @@ enum AeroTheme {
   static let aqua = Color(red: 0.20, green: 0.80, blue: 0.93)
   /// The deeper blue that aqua runs into on glossy surfaces.
   static let sky = Color(red: 0.10, green: 0.48, blue: 0.90)
-  /// Green. Only the second line of the chart uses it; states such as
-  /// "active" are aqua.
-  static let leaf = Color(red: 0.50, green: 0.88, blue: 0.46)
   /// The one warm tone, for words only: error lines, and actions that
   /// cannot be undone ("Delete Lobby", "Delete" under a drink).
   static let coral = Color(red: 1.00, green: 0.42, blue: 0.46)
-  /// Not part of the palette any more; to be removed once no open pull
-  /// request uses it.
-  static let amber = Color(red: 1.00, green: 0.72, blue: 0.30)
-  /// Not part of the palette any more; to be removed once no open pull
-  /// request uses it.
-  static let dusk = Color(red: 0.56, green: 0.50, blue: 1.00)
   /// The two tones of a glossy button, dark enough for white text on top.
   static let buttonTop = Color(red: 0.05, green: 0.52, blue: 0.74)
   static let buttonBottom = Color(red: 0.06, green: 0.36, blue: 0.78)
@@ -44,10 +35,12 @@ enum AeroTheme {
   static let chartLabel = Color.white.opacity(0.72)
   /// The lines of a chart, one colour per member: aqua and green first, then
   /// tones that are far enough apart to tell eight lines from each other on a
-  /// dark background. With more members the colours start again.
+  /// dark background. With more members the colours start again. The tones
+  /// after aqua have no names on purpose: they are for telling members
+  /// apart and for nothing else on a screen.
   static let chartPalette: [Color] = [
     aqua,
-    leaf,
+    Color(red: 0.50, green: 0.88, blue: 0.46),
     Color(red: 1.00, green: 0.78, blue: 0.30),
     Color(red: 1.00, green: 0.50, blue: 0.62),
     Color(red: 0.70, green: 0.60, blue: 1.00),
