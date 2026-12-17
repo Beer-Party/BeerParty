@@ -887,6 +887,52 @@ applied on 2026-11-26.
   when no row was changed), and let `LobbyEventFeed.merge` treat two
   "motion due" notes for the same motion as one, with a test. Found
   2026-12-12.
+- [ ] **B43: Lock Screen buttons that iOS has ended, or that the user
+  swiped away, most likely never come back while the switch says
+  "on".** iOS ends a Live Activity after eight hours (it then stays on
+  the Lock Screen, no longer updated, for up to four more), and the
+  user can swipe one away at any time. A lobby lasts up to 24 hours.
+  `LobbyLiveActivityService.upsertActivity` takes every entry of
+  `Activity.activities` as running: nothing in the app or the widget
+  reads `activityState`. An ended activity of this lobby is therefore
+  "brought up to date" (which does nothing) and no new one is started;
+  the saved context stays, so "Widget quick add" is still on when the
+  lobby is opened, with no buttons on the Lock Screen, and switching it
+  off and on again does not help while the ended one is still listed.
+  An activity that is no longer listed after a swipe is the opposite
+  case: the next `syncLiveActivityContext` (every 30 seconds while the
+  lobby screen is open) starts a new one, so buttons the user just
+  removed are back within half a minute. Fix: give
+  `QuickAddActivityPlan.plan` the state of each running activity next
+  to its lobby id (a small enum of the plan's own, so the plan stays
+  free of ActivityKit) and let it answer three ways, with tests: an
+  active or stale one is brought up to date as today; one that iOS
+  ended is ended for good (`dismissalPolicy: .immediate`) and a new one
+  started; one the user dismissed means "switched off by the user", so
+  the saved context is removed and the switch goes off with a line
+  saying so. Try on a phone what `activities` really lists after a
+  swipe before settling the third case. Found 2026-12-16.
+- [ ] **B44: a position that is far off, or minutes old, is put on
+  the map as "here, now".** `LocationTrackingService`'s
+  `didUpdateLocations` hands every position iOS delivers to
+  `LobbyView.handleOwnLocationUpdate`, which uploads its coordinates
+  with `Date()` as the time. Nothing looks at the position's own
+  `horizontalAccuracy` or `timestamp`. The first position after
+  sharing is switched on is often one iOS had kept from earlier (it
+  can be minutes old and from another place), and indoors, where this
+  app is mostly used, a position can be off by several hundred metres
+  or more (mobile mast only); a negative accuracy means the position
+  is not valid at all. Every member then sees the pin in the wrong
+  street with a fresh time, and `LocationResend` keeps sending that
+  same position for as long as the member sits still. Fix: one small
+  tested function, "may this position be shared" (accuracy 0 or more
+  and at most about 150 metres, not older than about two minutes),
+  asked in `didUpdateLocations` before `lastLocation` is set and
+  `onLocationUpdate` is called, so that neither the upload nor the
+  re-send ever holds a refused position. A member whose phone only
+  gets coarse positions then has no pin instead of a wrong one; say so
+  in the pull request, and keep the limits as named constants the
+  owners can change. Found 2026-12-16.
 
 ## 3. Code health
 
@@ -1082,6 +1128,61 @@ applied on 2026-11-26.
   value into the palette's list and delete the constant too, so that a
   later screen cannot pick up a colour outside the palette by its
   name. No behaviour changes. Found 2026-12-12.
+- [ ] **Q16: the hub asks for every member row of every lobby the
+  user was ever in.** `PreLobbyView.loadMemberLobbies` reads the user's
+  memberships, then all those lobbies with `.in("id", values:
+  lobbyIDs)`, then one row per member of all of them with
+  `.in("lobby_id", values: lobbyIDs)`, and counts the rows on the
+  phone. The count is shown for open lobbies only (`lobbyRow`), and a
+  past lobby stays in the list until its host deletes it or the member
+  opens it and leaves, so the list mostly grows: after a year of
+  weekends the two requests carry a hundred ids in their address
+  and bring back several hundred rows to count, at every appearance of
+  the hub and every pull-to-refresh. Supabase answers with at most
+  1,000 rows by default; beyond that the counts of open lobbies come
+  out too low without any error, and the address itself has a limit
+  too. Fix: ask for the member rows of open lobbies only (filter the
+  ids by `LobbyListItem.isActive` after the second request; usually
+  one lobby), and let "which lobbies need a count" be a small tested
+  function. Reading the lobbies through the membership in one request
+  (`lobby_members` with `lobbies(id,name,is_active,created_at)`
+  embedded) would save the id list as well; check with
+  `supabase/schema.sql` that the rules allow it before doing so.
+  Found 2026-12-16.
+- [ ] **Q17: the hub reads weight, age and gender to show a photo.**
+  `PreLobbyView.loadProfileSummary` asks for
+  `id,weight,age,gender,profile_pic_path,share_location_foreground,share_location_background`
+  with `.single()` and decodes a whole `UserProfile`, and then uses
+  `profilePicPath` alone. The body values travel to the phone at every
+  appearance of the hub for nothing, and a profile row with one of
+  those columns empty (older rows, or a later change to the table)
+  fails to decode and takes the photo away, although the photo's path
+  was there. Ask for `profile_pic_path` only, as a list with `limit(1)`
+  (as `AuthViewModel.refreshProfileState` does, so that "no row" and
+  "request failed" can be told apart), decoded into a small type of
+  its own with a test for a row that has only that column. No
+  behaviour changes when the row is complete. Found 2026-12-16.
+- [ ] **Q18: the Lock Screen buttons are written again every 30
+  seconds with nothing changed.** `refreshMotionsIfNeeded` ends with
+  `syncLiveActivityContext()`, and the timer calls it every 30 seconds
+  while quick add is on. Each call encodes the context into the shared
+  `UserDefaults` and sends `Activity.update` with a new `updatedAt`
+  and a new stale date, also when the token, the custom button and the
+  motion are the ones already saved. iOS counts the updates of a Live
+  Activity and may slow them down for an app that sends many, and the
+  one update that matters (a new motion's "Aye" and "Neigh") is then
+  the one that waits. Fix: let `LobbyLiveActivityService.updateContext`
+  compare what it is asked to save with `activeContext()` (lobby,
+  user, token, custom button, motion id, motion text, "show the vote")
+  and do nothing when all are equal and the last write is less than an
+  hour old (the stale date is two hours ahead, so an hourly write
+  keeps it from passing); "write or not" as a small tested function.
+  `hidingMotionVote`, written by the Lock Screen after a vote, must
+  stay hidden: the comparison is with the saved context, which then
+  says "do not show", so the app's next write (which says the same,
+  because the vote is in the list by then) is skipped as intended;
+  cover that case in the tests. Do this after B43, which changes the
+  same function. Found 2026-12-16.
 
 ## 4. UX
 
