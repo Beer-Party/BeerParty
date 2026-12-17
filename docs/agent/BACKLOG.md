@@ -1149,7 +1149,7 @@ applied on 2026-11-26.
   embedded) would save the id list as well; check with
   `supabase/schema.sql` that the rules allow it before doing so.
   Found 2026-12-16.
-- [ ] **Q17: the hub reads weight, age and gender to show a photo.**
+- [x] **Q17 (done 2026-12-17): the hub reads weight, age and gender to show a photo.**
   `PreLobbyView.loadProfileSummary` asks for
   `id,weight,age,gender,profile_pic_path,share_location_foreground,share_location_background`
   with `.single()` and decodes a whole `UserProfile`, and then uses
