@@ -42,6 +42,9 @@ editor, then tick the line.
   Waiting once its pull request is merged. Nothing changes for users until
   an app version listens; it can be run before or after the other files in
   this list.
+- [ ] `20261215100000_drinks_insert_open_lobby_and_time.sql` (S17). Waiting
+  once its pull request is merged. Nothing changes for users of the current
+  app; it can be run before or after the other files in this list.
 
 `supabase/schema.sql` shows the database as it was after the four files
 applied on 2026-11-26.
@@ -212,8 +215,8 @@ applied on 2026-11-26.
   `supabase/migrations/20261204110000_no_rights_for_signed_out_clients.sql`
   (section 0); `needs-owner` from here, an owner applies it. No app change
   was needed.
-- [ ] **S17: the database takes drinks for a lobby that closed long ago,
-  and for any time of day.** The only rule for new rows in `drinks`,
+- [ ] **S17 `needs-owner` (fix written 2026-12-15): the database takes
+  drinks for a lobby that closed long ago, and for any time of day.** The only rule for new rows in `drinks`,
   "user inserts own drinks" (`supabase/schema.sql`, section 6), asks for
   membership and the user's own id. That the lobby is open is checked on
   the phone alone (`insertDrink` reads `is_active` first, the Lock Screen
@@ -235,6 +238,10 @@ applied on 2026-11-26.
   member's drink, the "lobby closed" row and a "made it home" after
   closing still pass. `needs-owner` only for applying the file. Found
   2026-12-14.
+  **Fix written 2026-12-15:** the migration
+  `20261215100000_drinks_insert_open_lobby_and_time.sql` (section 0), with
+  ten minutes of room on both sides of the time. An owner applies it and
+  then ticks this item; there is nothing left for the agent to do.
 - [ ] **S14 `needs-owner` (first step done): the BAC that every phone uploads is read by nobody, and
   each upload makes an old map position look fresh.**
   `syncCurrentUserBACIfNeeded` writes the user's BAC to
