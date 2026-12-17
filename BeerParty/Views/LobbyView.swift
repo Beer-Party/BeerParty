@@ -43,22 +43,10 @@ struct LobbyView: View {
     )
   )
   @State private var locationRows: [MemberLocationData] = []
-  @State private var currentUserShareForeground = false
-  @State private var currentUserShareBackground = false
-  // True once the two switches above show what is saved: read from the
-  // profile, or set by hand on this screen. Until then they are a guess.
-  @State private var hasLocationSettings = false
+  // This member's sharing: the two switches, and whether it has ended, is
+  // paused after "Made it home" or stopped while leaving.
+  @State private var locationSharing = LobbyLocationSharing()
   @State private var hasCenteredMap = false
-  @State private var hasEndedLocationSharing = false
-  // True from the tap on "Leave Lobby" until leaving has failed. Nothing is
-  // written into this member's `member_state` row in that time (S16).
-  @State private var isLeavingLobby = false
-  // "Made it home" was sent with sharing on: no position is uploaded for the
-  // rest of this visit to the lobby screen, unless the user switches sharing
-  // off and on again. The saved profile setting is not changed.
-  @State private var isSharingPausedAfterHome = false
-  @State private var lastOwnLocationUploadAt: Date?
-  @State private var reportsNextLocationFailure = false
   @State private var lockScreenAccessToken: String?
   @State private var lastCustomPreset: QuickAddDrinkPreset?
   @State private var isQuickAddWidgetEnabled = false
@@ -161,20 +149,17 @@ struct LobbyView: View {
           rows: visibleLocationRows,
           currentUserID: currentUserID,
           mapPosition: $mapPosition,
-          sharesInForeground: $currentUserShareForeground,
-          sharesInBackground: $currentUserShareBackground,
-          showsPausedHint: MadeItHomeSharing.showsPausedHint(
-            wantsSharing: currentUserShareForeground,
-            pausedAfterHome: isSharingPausedAfterHome
-          ),
+          sharesInForeground: $locationSharing.sharesInForeground,
+          sharesInBackground: $locationSharing.sharesInBackground,
+          showsPausedHint: locationSharing.showsPausedHint,
           showsSettingsHint: LocationTrackingPlan.needsSettingsHint(
-            wantsTracking: currentUserShareForeground,
+            wantsTracking: locationSharing.sharesInForeground,
             status: locationTrackingService.authorizationStatus
           ),
           onRecentre: { withAnimation { _ = frameVisibleMembers() } },
           onForegroundSharingChange: {
             // Switching it by hand is the way to share again after "Made it home".
-            isSharingPausedAfterHome = false
+            locationSharing.foregroundSwitchChanged()
             Task { await updateLocationSharingPreference() }
           },
           onBackgroundSharingChange: { Task { await updateLocationSharingPreference() } }
@@ -348,7 +333,7 @@ struct LobbyView: View {
         endLocationSharing()
         return
       }
-      if isSharingPausedAfterHome {
+      if locationSharing.isPausedAfterHome {
         // Tries the clearing of the stored position again if it failed.
         endLocationSharing()
       }
@@ -583,12 +568,8 @@ struct LobbyView: View {
       hasSentMadeItHome = true
       // Friends want to know that someone arrived, not where they live: stop
       // uploading the position and remove the stored one.
-      let endsSharing = MadeItHomeSharing.endsSharing(
-        wantsSharing: currentUserShareForeground,
-        pausedAfterHome: isSharingPausedAfterHome
-      )
+      let endsSharing = locationSharing.madeItHome()
       if endsSharing {
-        isSharingPausedAfterHome = true
         endLocationSharing()
         // The own pin goes at once; the other phones drop it at their next
         // 20-second refresh.
@@ -979,12 +960,10 @@ struct LobbyView: View {
     // failed is not "sharing off": the switches, the tracking and the stored
     // position stay as they are (B36).
     let loaded = try? await backendCoordinator.fetchLocationSharingSettings(userID: currentUserID)
-    let step = LocationSettingsLoad.step(loaded: loaded, hasEarlierSettings: hasLocationSettings)
+    let step = LocationSettingsLoad.step(loaded: loaded, hasEarlierSettings: locationSharing.hasSettings)
     switch step {
     case .use(let settings):
-      currentUserShareForeground = settings.shareForeground
-      currentUserShareBackground = settings.shareBackground
-      hasLocationSettings = true
+      locationSharing.use(settings)
     case .keepEarlier:
       break
     case .unknown:
@@ -1007,28 +986,16 @@ struct LobbyView: View {
 
   @MainActor
   private func refreshLocationTrackingState() {
-    // A load that ends while "Leave Lobby" is running must not start
-    // tracking again.
-    guard !isLeavingLobby else {
+    // Which of the four it is, and why, is decided by LobbyLocationSharing.
+    switch locationSharing.trackingStep(continuesLiveUpdates: shouldContinueLiveUpdates) {
+    case .stopWithoutClearing:
       locationTrackingService.stopTracking()
-      return
-    }
-
-    guard shouldContinueLiveUpdates else {
+    case .endSharing:
       endLocationSharing()
-      return
-    }
-
-    // Also reached by pull-to-refresh, which must not start sharing again.
-    guard !isSharingPausedAfterHome else {
-      endLocationSharing()
-      return
-    }
-
-    if currentUserShareForeground {
-      hasEndedLocationSharing = false
-      locationTrackingService.startTracking(allowsBackground: currentUserShareBackground)
-    } else {
+    case .start(let allowsBackground):
+      locationSharing.trackingStarted()
+      locationTrackingService.startTracking(allowsBackground: allowsBackground)
+    case .stopAndClear:
       locationTrackingService.stopTracking()
       if let currentUserID {
         Task {
@@ -1045,36 +1012,32 @@ struct LobbyView: View {
   @MainActor
   private func endLocationSharing() {
     locationTrackingService.stopTracking()
-    guard !hasEndedLocationSharing, let currentUserID else { return }
-    hasEndedLocationSharing = true
+    guard let currentUserID, locationSharing.beginEndingSharing() else { return }
 
     Task {
       do {
         try await backendCoordinator.clearMemberLocation(lobbyID: lobbyID, userID: currentUserID)
       } catch {
         // Let the next timer tick try again while the view is still on screen.
-        hasEndedLocationSharing = false
+        locationSharing.endingSharingFailed()
       }
     }
   }
 
   @MainActor
   private func updateLocationSharingPreference() async {
-    if !currentUserShareForeground {
-      currentUserShareBackground = false
-    }
+    locationSharing.alignBackgroundSwitch()
 
     guard let userID = currentUserID else { return }
     do {
       try await backendCoordinator.saveLocationSharingPreference(
         userID: userID,
-        shareForeground: currentUserShareForeground,
-        shareBackground: currentUserShareForeground && currentUserShareBackground
+        shareForeground: locationSharing.sharesInForeground,
+        shareBackground: locationSharing.backgroundToSave
       )
-      // What the switches show is saved now, whatever the load said.
-      hasLocationSettings = true
-      // The first upload after this may say that it failed; later ones do not.
-      reportsNextLocationFailure = currentUserShareForeground
+      // What the switches show is saved now, whatever the load said, and
+      // the first upload after this may say that it failed.
+      locationSharing.preferenceSaved()
       refreshLocationTrackingState()
     } catch {
       statusMessage = UserFacingError.message(couldNot: "save your location setting", error: error)
@@ -1082,13 +1045,7 @@ struct LobbyView: View {
   }
 
   private var mayUploadOwnLocation: Bool {
-    OwnLocationUpload.isAllowed(
-      sharesLocation: currentUserShareForeground,
-      hasEndedSharing: hasEndedLocationSharing,
-      isPausedAfterHome: isSharingPausedAfterHome,
-      continuesLiveUpdates: shouldContinueLiveUpdates,
-      isLeavingLobby: isLeavingLobby
-    )
+    locationSharing.mayUpload(continuesLiveUpdates: shouldContinueLiveUpdates)
   }
 
   @MainActor
@@ -1098,11 +1055,7 @@ struct LobbyView: View {
 
     // New positions keep coming while walking. Without signal each one fails,
     // so only the first upload after sharing was switched on reports it.
-    let origin = LobbyWriteOrigin.ofLocationUpload(
-      sharingJustSwitchedOn: reportsNextLocationFailure,
-      isResend: isResend
-    )
-    reportsNextLocationFailure = false
+    let origin = locationSharing.beginUpload(isResend: isResend)
 
     do {
       let uploadedAt = Date()
@@ -1113,7 +1066,7 @@ struct LobbyView: View {
         lng: location.coordinate.longitude,
         timestamp: uploadedAt
       )
-      lastOwnLocationUploadAt = uploadedAt
+      locationSharing.uploaded(at: uploadedAt)
       await refreshMemberLocations()
     } catch {
       if origin.reportsFailure {
@@ -1136,7 +1089,7 @@ struct LobbyView: View {
         status: locationTrackingService.authorizationStatus
       ) == .start,
       hasLocation: lastLocation != nil,
-      lastUploadAt: lastOwnLocationUploadAt,
+      lastUploadAt: locationSharing.lastUploadAt,
       now: Date()
     ), let lastLocation else { return }
 
@@ -1375,7 +1328,7 @@ struct LobbyView: View {
     // Stop writing positions before the first row is deleted. An upload is
     // an upsert: arriving after the delete it would put this member's
     // position back into the lobby (S16).
-    isLeavingLobby = true
+    locationSharing.beginLeaving()
     locationTrackingService.stopTracking()
 
     do {
@@ -1385,7 +1338,7 @@ struct LobbyView: View {
       dismiss()
     } catch {
       // Still a member: share again as the switches say.
-      isLeavingLobby = false
+      locationSharing.leavingFailed()
       refreshLocationTrackingState()
       statusMessage = UserFacingError.message(couldNot: "leave the lobby", error: error)
     }
@@ -1413,7 +1366,7 @@ struct LobbyView: View {
   // Periodically upserts this user's computed BAC into member_state.
   private func syncCurrentUserBACIfNeeded(at timestamp: Date, force: Bool = false) async {
     // This write is an upsert into `member_state` as well.
-    guard shouldContinueLiveUpdates, !isLeavingLobby else { return }
+    guard shouldContinueLiveUpdates, !locationSharing.isLeavingLobby else { return }
     let minSyncIntervalSeconds: TimeInterval = 240
     if !force, let lastSyncedAt = lastBacSyncedAt, timestamp.timeIntervalSince(lastSyncedAt) < minSyncIntervalSeconds {
       return

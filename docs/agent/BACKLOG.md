@@ -1006,6 +1006,11 @@ applied on 2026-11-26.
     and the vote on its way moved to `LobbyMotionList`, with unit tests;
     three `@State` properties became one. Left: location, quick add,
     lifecycle, then drinks and the load itself (log of part 17).
+  - [x] Part 22, 2026-12-17: this member's location sharing (the two
+    switches, ended, paused after "Made it home", leaving, the last
+    upload) moved to `LobbyLocationSharing`, with unit tests; eight
+    `@State` properties became one. Left: quick add, lifecycle, then
+    drinks and the load itself.
 - [x] **Q3: fetch member avatars in one query.** `fetchLobbyAnalytics` and
   `fetchMemberLocations` run one `profiles` request per member, the second one every
   20 seconds. Done 2026-11-16.
