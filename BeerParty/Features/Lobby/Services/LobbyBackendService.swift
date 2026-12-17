@@ -309,13 +309,19 @@ struct LobbyBackendService {
           inviteCode: inviteCode,
           isActive: true
         )
-        let lobby: CreatedLobby = try await supabase
-          .from("lobbies")
-          .insert(request, returning: .representation)
-          .single()
-          .execute()
-          .value
-        return lobby
+        do {
+          let lobby: CreatedLobby = try await supabase
+            .from("lobbies")
+            .insert(request, returning: .representation)
+            .single()
+            .execute()
+            .value
+          return lobby
+        } catch where DatabaseError.isUniqueViolation(error) {
+          // The check above cannot see every lobby (a closed one of other
+          // people, one made in this very second). The database can.
+          throw LobbyCreationError.inviteCodeInUse
+        }
       },
       finish: { (lobby: CreatedLobby) async throws -> Void in
         let memberRequest = CreateLobbyMemberRequest(
@@ -351,12 +357,14 @@ struct LobbyBackendService {
     return LobbyDestination(lobbyID: created.id, lobbyName: created.name)
   }
 
-  // Lobbies whose code is the same apart from capital and small letters, so a
-  // new lobby cannot take "Beer" while "beer" exists.
+  // Open lobbies whose code is the same apart from capital and small letters,
+  // so a new lobby cannot take "Beer" while "beer" is in use. A closed lobby
+  // no longer holds its code (B38); `joinLobby` looks at open lobbies only too.
   private func lobbiesHolding(inviteCode: String) async throws -> [LobbyCodeHolderRow] {
     let rows: [LobbyCodeHolderRow] = try await supabase
       .from("lobbies")
       .select("id,created_by,invite_code")
+      .eq("is_active", value: true)
       .ilike("invite_code", pattern: LobbyInvite.caseInsensitivePattern(for: inviteCode))
       .limit(20)
       .execute()

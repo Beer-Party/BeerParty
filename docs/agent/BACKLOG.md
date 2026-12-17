@@ -28,6 +28,11 @@ editor, then tick the line.
   run the `cron.schedule` lines at its end once (every 15 minutes).
 - [ ] `20261127110000_drinks_volume_abv_limits.sql` (B9b). Waiting once its
   pull request is merged.
+- [ ] `20261215110000_invite_code_free_after_closing.sql` (B38). Waiting
+  once its pull request is merged. Until it is run, a code that any lobby
+  ever had stays taken. `20261127120000_join_and_create_lobby_functions.sql`
+  was changed with it; if that file was applied before 2026-12-15, run it
+  once more.
 - [ ] `20261129110000_leave_lobby_and_own_drink_rules.sql` (B27). Waiting
   once its pull request is merged. Before running it, try "Leave Lobby" and
   "Edit Drink" on a phone once, to see the bug; afterwards try them again.
@@ -792,7 +797,7 @@ applied on 2026-11-26.
   small tested function in `LockScreenQuickAdd.swift`, which both targets
   see. Wait until the pull request for B32 is merged: it changes the same
   file. Found 2026-12-10.
-- [ ] **B38: an invite code can be used once, for ever.** The table
+- [x] **B38: an invite code can be used once, for ever.** The table
   `lobbies` has the rule `lobbies_invite_code_key UNIQUE (invite_code)`
   (`supabase/schema.sql`, section 2): no two lobbies may have the same
   code, closed ones included. Friends who made a lobby with the code

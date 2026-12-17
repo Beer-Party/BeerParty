@@ -25,7 +25,9 @@
 --     Makes the lobby, the caller's member row (role 'admin', as the app
 --     writes it) and the caller's member_state row in one step, so a failure
 --     can no longer leave a lobby without members behind (B10). Refuses a
---     code another lobby already has, also when only the case differs.
+--     code another open lobby already has, also when only the case differs.
+--     (Changed 2026-12-15 for B38: until then a closed lobby counted too. If
+--     this file was applied before that day, run it once more.)
 --
 -- Both run with the rights of their owner (security definer), check
 -- auth.uid() themselves, and can be called by signed-in users only.
@@ -154,8 +156,11 @@ begin
       select 1 from public.lobby_members m where m.lobby_id = l.id
     );
 
+  -- Open lobbies only: a closed lobby no longer holds its code (backlog B38,
+  -- 20261215110000_invite_code_free_after_closing.sql).
   if exists (
-    select 1 from public.lobbies l where lower(l.invite_code) = lower(v_code)
+    select 1 from public.lobbies l
+    where lower(l.invite_code) = lower(v_code) and l.is_active
   ) then
     raise exception 'That invite code is already in use.' using errcode = '23505';
   end if;
