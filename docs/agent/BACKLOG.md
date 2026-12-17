@@ -851,9 +851,9 @@ applied on 2026-11-26.
   keeps after a failed load" as a small tested function. Not
   reproduced on a phone: try with flight mode, an hour after the last
   use. Found 2026-12-12.
-- [ ] **B40 (database part written 2026-12-16 as
-  `20261216100000_one_open_motion_per_lobby.sql`, section 0; the app part
-  waits for `DatabaseError` of B38, pull request #162): two motions can be open at once, and one of them cannot be
+- [x] **B40 (database part written 2026-12-16 as
+  `20261216100000_one_open_motion_per_lobby.sql`, section 0, for an owner
+  to apply; app part done 2026-12-17): two motions can be open at once, and one of them cannot be
   voted on.** "One active motion at a time" is only checked on the
   phone: `createMotion` in `LobbyView` looks at its own list, which is
   up to 30 seconds old, and the database has no such rule (the insert

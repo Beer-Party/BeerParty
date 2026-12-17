@@ -101,4 +101,40 @@ final class MotionProposalTests: XCTestCase {
     XCTAssertEqual(proposal.targetText, "The Anchor")
     XCTAssertEqual(proposal.delayMinutes, 30)
   }
+
+  // B40: the database lets a lobby have one open motion. The second of two
+  // proposals sent at nearly the same time is refused there.
+  func testAMotionTheDatabaseRefusedAsSecondSaysThatOneIsOpen() {
+    XCTAssertEqual(
+      MotionProposal.failure(refusedAsSecondOpenMotion: true),
+      .anotherMotionIsOpen(message: "There is already an active motion.")
+    )
+  }
+
+  func testTheDatabasesRefusalReadsLikeThePhonesOwnCheck() {
+    var proposal = form("The Anchor")
+    let ownCheck = proposal.begin(isLobbyActive: true, hasActiveMotion: true, nickname: "Sam")
+
+    XCTAssertEqual(ownCheck, .refused(message: MotionProposal.anotherMotionIsOpenMessage))
+    XCTAssertEqual(
+      MotionProposal.failure(refusedAsSecondOpenMotion: true),
+      .anotherMotionIsOpen(message: MotionProposal.anotherMotionIsOpenMessage)
+    )
+  }
+
+  func testAnyOtherFailureIsNotTakenForASecondMotion() {
+    XCTAssertEqual(MotionProposal.failure(refusedAsSecondOpenMotion: false), .other)
+  }
+
+  func testARefusedSecondMotionKeepsTheWordsInTheField() {
+    var proposal = form("The Anchor", delay: 30)
+    _ = proposal.begin(isLobbyActive: true, hasActiveMotion: false, nickname: "Sam")
+
+    // The request failed, so `created` is not called.
+    proposal.finish()
+
+    XCTAssertEqual(proposal.targetText, "The Anchor")
+    XCTAssertEqual(proposal.delayMinutes, 30)
+    XCTAssertFalse(proposal.isSending)
+  }
 }
