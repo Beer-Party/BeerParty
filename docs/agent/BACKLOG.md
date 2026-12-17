@@ -1048,7 +1048,7 @@ applied on 2026-11-26.
   2026-12-10 because #130 deletes the lines right above the first and
   reworks the screen around the second. No behaviour changes. Found
   2026-12-10.
-- [ ] **Q15 (after the palette pull requests #148 and #150 are merged):
+- [x] **Q15 (done 2026-12-16; after the palette pull requests #148 and #150 are merged):
   two colours in the theme that nothing uses.** Issue #147 gave the app
   one palette: aqua as the only accent, coral for words of warning.
   `AeroTheme.amber` and `AeroTheme.dusk` (`AppVisualTheme.swift`) were
