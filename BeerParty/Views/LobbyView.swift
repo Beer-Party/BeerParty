@@ -69,9 +69,8 @@ struct LobbyView: View {
   @State private var hasSentMadeItHome = false
   // The form for a new motion: destination, minutes, "is being sent".
   @State private var motionProposal = MotionProposal()
-  @State private var motions: [LobbyMotion] = []
-  @State private var isRefreshingMotions = false
-  @State private var motionVoteInFlightID: UUID?
+  // The motions as last read, "is being read again" and the vote on its way.
+  @State private var motionList = LobbyMotionList()
   @State private var isPastMotionsExpanded = false
   @State private var selectedBuddyID: UUID?
   @State private var lobbyClosedAt: Date?
@@ -128,7 +127,7 @@ struct LobbyView: View {
           ActiveMotionSection(
             motion: activeMotion,
             currentUserID: currentUserID,
-            voteInFlightID: motionVoteInFlightID,
+            voteInFlightID: motionList.voteInFlightID,
             onVote: { vote in
               Task { await castMotionVote(motionID: activeMotion.id, vote: vote) }
             }
@@ -231,7 +230,7 @@ struct LobbyView: View {
           delayMinutes: $motionProposal.delayMinutes,
           isCreating: motionProposal.isSending,
           hasActiveMotion: activeMotion != nil,
-          pastMotions: motions.filter { !$0.isActive },
+          pastMotions: motionList.past,
           isPastExpanded: $isPastMotionsExpanded,
           onCreate: { Task { await createMotion() } }
         )
@@ -399,10 +398,7 @@ struct LobbyView: View {
   }
 
   private var activeMotion: LobbyMotion? {
-    motions
-      .filter { $0.isActive }
-      .sorted { $0.createdAt > $1.createdAt }
-      .first
+    motionList.active
   }
 
   private var shouldContinueLiveUpdates: Bool {
@@ -761,7 +757,7 @@ struct LobbyView: View {
     let announcement = LobbyEventFeed.announcement(
       for: merged.fresh,
       nickname: { userID in members.first { $0.userId == userID }?.nickname },
-      motionTarget: { motionID in motions.first { $0.id == motionID }?.targetText }
+      motionTarget: { motionID in motionList.targetText(of: motionID) }
     )
     switch announcement {
     case .lobbyClosed(let closedAt)?:
@@ -896,8 +892,8 @@ struct LobbyView: View {
 
   @MainActor
   private func castMotionVote(motionID: UUID, vote: MotionVoteChoice) async {
-    motionVoteInFlightID = motionID
-    defer { motionVoteInFlightID = nil }
+    motionList.beginVote(on: motionID)
+    defer { motionList.finishVote() }
     do {
       try await backendCoordinator.castMotionVote(
         lobbyID: lobbyID,
@@ -913,13 +909,12 @@ struct LobbyView: View {
 
   @MainActor
   private func refreshMotionsIfNeeded(force: Bool = false) async {
-    guard !isRefreshingMotions || force else { return }
-    isRefreshingMotions = true
-    defer { isRefreshingMotions = false }
+    guard motionList.beginRefresh(force: force) else { return }
+    defer { motionList.finishRefresh() }
 
     do {
       let fetched = try await backendCoordinator.fetchMotions(lobbyID: lobbyID)
-      motions = fetched
+      motionList.replace(with: fetched)
       await resolveAndNotifyMotionsIfNeeded(from: fetched)
       syncLiveActivityContext()
     } catch {
@@ -946,16 +941,10 @@ struct LobbyView: View {
     var latest = allMotions
     if MotionServerClosing.shouldFetchAgain(closedByServer: closedByServer) {
       latest = (try? await backendCoordinator.fetchMotions(lobbyID: lobbyID)) ?? allMotions
-      motions = latest
+      motionList.replace(with: latest)
     }
 
-    for motion in latest where !motion.isActive {
-      guard MotionTally.shouldAnnounceArrival(
-        passed: motion.passed,
-        targetAt: motion.targetAt,
-        notifiedAt: motion.notifiedAt,
-        now: now
-      ) else { continue }
+    for motion in LobbyMotionList.dueForAnnouncement(in: latest, now: now) {
       let didNotify = (try? await backendCoordinator.notifyMotionArrivalIfNeeded(
         lobbyID: lobbyID,
         motionID: motion.id,
