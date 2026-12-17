@@ -32,6 +32,17 @@ enum UserFacingError {
     return (error as? LocalizedError)?.errorDescription
   }
 
+  /// True when the request did not fail but was called off: its task was
+  /// cancelled, for example because the screen that asked went away. There
+  /// is nothing for the user to do about that, so callers can stay silent
+  /// instead of showing "Couldn't ...".
+  static func isCancellation(_ error: Error) -> Bool {
+    if error is CancellationError { return true }
+    if let urlError = error as? URLError { return urlError.code == .cancelled }
+    let nsError = error as NSError
+    return nsError.domain == NSURLErrorDomain && nsError.code == NSURLErrorCancelled
+  }
+
   static func advice(for error: Error) -> String {
     guard let urlError = error as? URLError else { return generic }
     switch urlError.code {

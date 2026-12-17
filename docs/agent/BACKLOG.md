@@ -709,7 +709,7 @@ applied on 2026-11-26.
   was seen before, so nothing is said twice), and do not move the cursor
   forward on an own insert; "the cursor after an own drink" as a small
   tested function. Found 2026-12-08.
-- [ ] **B42: pulling down to refresh in a lobby most likely fails half
+- [x] **B42: pulling down to refresh in a lobby most likely fails half
   way with "Couldn't load the lobby".** `LobbyView` runs
   `loadLobbyAnalytics` directly in `.refreshable`. SwiftUI may cancel the
   task of a refresh when the view is drawn again, and the requests in it
