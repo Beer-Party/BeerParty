@@ -40,6 +40,11 @@ editor, then tick the line.
   Waiting once its pull request is merged. Run it only when every phone in
   use has an app version from 2026-11-29 or later (it contains #80); an
   older version can then no longer close a motion whose voting time ran out.
+- [ ] `20261216100000_one_open_motion_per_lobby.sql` (B40, database part).
+  Waiting once its pull request is merged. It closes all but the newest
+  open motion of a lobby, should there be two, and then lets the database
+  refuse a second one; it can be run before or after the other files in
+  this list.
 - [ ] `20261204110000_no_rights_for_signed_out_clients.sql` (S12). Waiting
   once its pull request is merged. Nothing changes for users; it can be run
   before or after the other files in this list.
@@ -841,7 +846,9 @@ applied on 2026-11-26.
   keeps after a failed load" as a small tested function. Not
   reproduced on a phone: try with flight mode, an hour after the last
   use. Found 2026-12-12.
-- [ ] **B40: two motions can be open at once, and one of them cannot be
+- [ ] **B40 (database part written 2026-12-16 as
+  `20261216100000_one_open_motion_per_lobby.sql`, section 0; the app part
+  waits for `DatabaseError` of B38, pull request #162): two motions can be open at once, and one of them cannot be
   voted on.** "One active motion at a time" is only checked on the
   phone: `createMotion` in `LobbyView` looks at its own list, which is
   up to 30 seconds old, and the database has no such rule (the insert
