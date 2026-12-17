@@ -207,7 +207,65 @@ final class LobbyEventFeedTests: XCTestCase {
     XCTAssertEqual(paired?.targetText, "Home")
   }
 
+  // B41: two phones announced the same motion in the same second.
+  func testTwoRowsForOneMotionAreOneNotice() {
+    let motion = UUID()
+    let result = merge(rows: [dueRow(anna, motion: motion, at: 0), dueRow(ben, motion: motion, at: 0)])
+
+    XCTAssertEqual(result.all.count, 1)
+    XCTAssertEqual(result.fresh.count, 1)
+    XCTAssertEqual(announcement(result.fresh), .motionDue(target: "Bar Nine"))
+  }
+
+  func testTwoEventsForOneMotionAreOneNotice() {
+    let motion = UUID()
+    let result = merge(events: [event(.motionDue, anna, motion: motion, at: 0), event(.motionDue, ben, motion: motion, at: 1)])
+
+    XCTAssertEqual(result.all.count, 1)
+    XCTAssertEqual(result.fresh.count, 1)
+  }
+
+  func testAMotionAnnouncedTwiceInBothSourcesIsOneNotice() {
+    let motion = UUID()
+    let result = merge(
+      rows: [dueRow(anna, motion: motion, at: 0), dueRow(ben, motion: motion, at: 0)],
+      events: [event(.motionDue, anna, motion: motion, at: 1), event(.motionDue, ben, motion: motion, at: 2)]
+    )
+
+    XCTAssertEqual(result.all.count, 1)
+    XCTAssertEqual(result.fresh.count, 1)
+    XCTAssertEqual(result.all[0].targetText, "Bar Nine")
+    // The next poll asks for events after the later of the two.
+    XCTAssertEqual(LobbyEventFeed.eventCursor(in: result.all), time(2))
+  }
+
+  func testTwoMotionsDueAreTwoNotices() {
+    let result = merge(rows: [dueRow(anna, motion: UUID(), at: 0), dueRow(anna, motion: UUID(), target: "Home", at: 1)])
+
+    XCTAssertEqual(result.all.count, 2)
+    XCTAssertEqual(result.fresh.count, 2)
+  }
+
   // MARK: merging, across polls
+
+  func testASecondRowForAMotionInALaterPollIsNotFresh() {
+    let motion = UUID()
+    let firstPoll = merge(
+      rows: [dueRow(anna, motion: motion, at: 0)],
+      events: [event(.motionDue, anna, motion: motion, at: 1)]
+    )
+    let second = dueRow(ben, motion: motion, at: 2)
+    let secondPoll = merge(known: firstPoll.all, rows: [second], events: [event(.motionDue, ben, motion: motion, at: 3)])
+
+    XCTAssertEqual(secondPoll.all.count, 1)
+    XCTAssertTrue(secondPoll.fresh.isEmpty)
+    XCTAssertNil(announcement(secondPoll.fresh))
+
+    // The two-minute full reload hands the second row over again.
+    let thirdPoll = merge(known: secondPoll.all, rows: [second])
+    XCTAssertEqual(thirdPoll.all, secondPoll.all)
+    XCTAssertTrue(thirdPoll.fresh.isEmpty)
+  }
 
   func testEventArrivingAPollAfterItsRowIsNotFresh() {
     let firstPoll = merge(rows: [homeRow(anna, at: 0)])

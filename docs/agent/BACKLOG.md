@@ -859,7 +859,7 @@ applied on 2026-11-26.
   violation, the function of B38) with "There is already an active
   motion." and reload the motions at once, so the other proposal
   appears. `needs-owner` only for applying the file. Found 2026-12-12.
-- [ ] **B41: "Motion time: Head towards ..." can be announced twice.**
+- [x] **B41 (done 2026-12-16): "Motion time: Head towards ..." can be announced twice.**
   `notifyMotionArrivalIfNeeded` in `LobbyBackendService` first reads the
   motion, and when `notified_at` is empty it writes the time and adds
   the "motion due" note. The write itself only asks for `passed =
