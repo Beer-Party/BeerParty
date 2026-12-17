@@ -82,8 +82,19 @@ extension LocationTrackingService: CLLocationManagerDelegate {
   }
 
   func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
-    guard let latest = locations.last else { return }
     Task { @MainActor in
+      // The newest position that is exact and fresh enough to be shown as
+      // "here, now" (PositionQuality). One that is not is dropped here, so
+      // that neither the upload nor the re-send (which uses `lastLocation`)
+      // ever holds it.
+      let now = Date()
+      guard let latest = locations.last(where: { location in
+        PositionQuality.mayBeShared(
+          horizontalAccuracy: location.horizontalAccuracy,
+          timestamp: location.timestamp,
+          now: now
+        )
+      }) else { return }
       lastLocation = latest
       onLocationUpdate?(latest)
     }
