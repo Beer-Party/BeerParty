@@ -127,11 +127,18 @@ struct LobbyLiveActivityService {
     let staleDate = Date().addingTimeInterval(2 * 60 * 60)
 
     // An activity keeps the lobby name it was started with, so one that
-    // belongs to another lobby is ended and a new one started.
+    // belongs to another lobby is ended and a new one started. The list
+    // also holds activities that are over (iOS ends one after eight
+    // hours): those cannot be updated and are replaced as well.
     let running = Activity<LobbyQuickAddActivityAttributes>.activities
     guard let plan = QuickAddActivityPlan.plan(
       activitiesAllowed: areActivitiesAllowed,
-      runningLobbyIDs: running.map { $0.attributes.lobbyID },
+      listed: running.map { activity in
+        QuickAddActivityPlan.Listed(
+          lobbyID: activity.attributes.lobbyID,
+          state: listedState(of: activity.activityState)
+        )
+      },
       lobbyID: context.lobbyID
     ) else { return }
 
@@ -149,6 +156,19 @@ struct LobbyLiveActivityService {
       content: ActivityContent(state: contentState, staleDate: staleDate),
       pushType: nil
     )
+  }
+
+  @available(iOS 16.2, *)
+  private func listedState(of state: ActivityState) -> QuickAddActivityPlan.ListedState {
+    switch state {
+    case .ended:
+      return .ended
+    case .dismissed:
+      return .dismissed
+    default:
+      // Active, stale, pending, and whatever iOS adds: can be updated.
+      return .live
+    }
   }
   #endif
 }

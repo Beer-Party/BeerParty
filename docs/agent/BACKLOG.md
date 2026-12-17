@@ -887,7 +887,11 @@ applied on 2026-11-26.
   when no row was changed), and let `LobbyEventFeed.merge` treat two
   "motion due" notes for the same motion as one, with a test. Found
   2026-12-12.
-- [ ] **B43: Lock Screen buttons that iOS has ended, or that the user
+- [ ] **B43 `needs-owner` (first step done 2026-12-17: buttons that iOS
+  has ended are replaced. Left: buttons the user swiped away, which
+  needs a try on a phone first, see
+  `docs/agent/log/2026-12-17-ended-lock-screen-buttons.md`. Q18 no
+  longer has to wait): Lock Screen buttons that iOS has ended, or that the user
   swiped away, most likely never come back while the switch says
   "on".** iOS ends a Live Activity after eight hours (it then stays on
   the Lock Screen, no longer updated, for up to four more), and the
