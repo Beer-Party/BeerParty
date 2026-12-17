@@ -36,6 +36,11 @@ editor, then tick the line.
 - [ ] `20261129110000_leave_lobby_and_own_drink_rules.sql` (B27). Waiting
   once its pull request is merged. Before running it, try "Leave Lobby" and
   "Edit Drink" on a phone once, to see the bug; afterwards try them again.
+- [ ] `20261216110000_drinks_created_at_for_edit_window.sql` (U19 step 1).
+  Waiting once its pull request is merged. Run it after the file of B27
+  in the line above (run before it, B27's file would put the old rules
+  back; then run this one once more). Nothing changes for users of the
+  current app; the next app step needs it.
 - [ ] `20261130110000_motion_results_by_database_only.sql` (S4 step 2).
   Waiting once its pull request is merged. Run it only when every phone in
   use has an app version from 2026-11-29 or later (it contains #80); an
@@ -1220,7 +1225,9 @@ applied on 2026-11-26.
   banner still appears after a real tap, and that the refusals of B34
   (Live Activities off, lobby closed) still put the switch back. Found
   2026-12-10.
-- [ ] **U19: a drink logged for earlier in the evening cannot be
+- [ ] **U19 (step 1, the migration file, written 2026-12-16 as
+  `20261216110000_drinks_created_at_for_edit_window.sql`, section 0; the
+  app step waits until an owner has applied it): a drink logged for earlier in the evening cannot be
   corrected, not even a second after adding it.** Follow-up of U13.
   The 15 minutes for "Edit" and "Delete" count from `consumed_at`, the
   time the drink was drunk (`DrinkHistory.canModify`, `updateDrink`,
