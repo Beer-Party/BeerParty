@@ -912,7 +912,7 @@ applied on 2026-11-26.
   the saved context is removed and the switch goes off with a line
   saying so. Try on a phone what `activities` really lists after a
   swipe before settling the third case. Found 2026-12-16.
-- [ ] **B44: a position that is far off, or minutes old, is put on
+- [x] **B44 (done 2026-12-17): a position that is far off, or minutes old, is put on
   the map as "here, now".** `LocationTrackingService`'s
   `didUpdateLocations` hands every position iOS delivers to
   `LobbyView.handleOwnLocationUpdate`, which uploads its coordinates
