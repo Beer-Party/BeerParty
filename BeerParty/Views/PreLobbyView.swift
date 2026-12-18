@@ -333,28 +333,42 @@ struct PreLobbyView: View {
         .execute()
         .value
 
-      let memberRows: [LobbyMemberCountRow] = try await supabase
-        .from("lobby_members")
-        .select("lobby_id")
-        .in("lobby_id", values: lobbyIDs)
-        .execute()
-        .value
-      let countsByLobbyID = Dictionary(grouping: memberRows, by: \.lobbyID).mapValues(\.count)
-
       let now = Date()
-      let loaded = lobbies.map { lobby -> LobbyListItem in
-        let createdAt = parseLobbyTimestamp(lobby.createdAtRaw)
+      let createdAts = lobbies.map { parseLobbyTimestamp($0.createdAtRaw) }
+      // After 24 hours the lobby is over, also while the database still
+      // says "open" (only the host's phone can change that).
+      let isOpen = lobbies.indices.map { index in
+        LobbyExpiry.isOpen(
+          isActiveInDatabase: lobbies[index].isActive,
+          createdAt: createdAts[index],
+          now: now
+        )
+      }
+
+      // A count is shown for open lobbies only, so only their member rows
+      // are asked for: usually one lobby, not every lobby the user was
+      // ever in.
+      let lobbyIDsToCount = HubMemberCounts.lobbyIDsToCount(
+        lobbies.indices.map { HubMemberCounts.Lobby(id: lobbies[$0].id, isOpen: isOpen[$0]) }
+      )
+      var countsByLobbyID: [UUID: Int] = [:]
+      if !lobbyIDsToCount.isEmpty {
+        let memberRows: [LobbyMemberCountRow] = try await supabase
+          .from("lobby_members")
+          .select("lobby_id")
+          .in("lobby_id", values: lobbyIDsToCount)
+          .execute()
+          .value
+        countsByLobbyID = HubMemberCounts.counts(memberLobbyIDs: memberRows.map(\.lobbyID))
+      }
+
+      let loaded = lobbies.indices.map { index -> LobbyListItem in
+        let lobby = lobbies[index]
         return LobbyListItem(
           destination: LobbyDestination(lobbyID: lobby.id, lobbyName: lobby.name),
-          // After 24 hours the lobby is over, also while the database still
-          // says "open" (only the host's phone can change that).
-          isActive: LobbyExpiry.isOpen(
-            isActiveInDatabase: lobby.isActive,
-            createdAt: createdAt,
-            now: now
-          ),
-          memberCount: countsByLobbyID[lobby.id] ?? 1,
-          createdAt: createdAt
+          isActive: isOpen[index],
+          memberCount: HubMemberCounts.shownCount(of: lobby.id, in: countsByLobbyID),
+          createdAt: createdAts[index]
         )
       }
       memberLobbies = LobbyListItem.afterReload(shown: memberLobbies, loaded: loaded)

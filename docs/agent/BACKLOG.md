@@ -1128,7 +1128,7 @@ applied on 2026-11-26.
   value into the palette's list and delete the constant too, so that a
   later screen cannot pick up a colour outside the palette by its
   name. No behaviour changes. Found 2026-12-12.
-- [ ] **Q16: the hub asks for every member row of every lobby the
+- [x] **Q16 (done 2026-12-17): the hub asks for every member row of every lobby the
   user was ever in.** `PreLobbyView.loadMemberLobbies` reads the user's
   memberships, then all those lobbies with `.in("id", values:
   lobbyIDs)`, then one row per member of all of them with
