@@ -369,16 +369,20 @@ struct PreLobbyView: View {
   @MainActor
   private func loadProfileSummary(for userID: UUID) async {
     do {
-      let profile: UserProfile = try await supabase
+      // Only the photo's path: the hub shows nothing else of the profile.
+      // A plain list, not .single(): "no row" is then an empty answer and
+      // not an error, so it can be told apart from a request that failed.
+      let rows: [HubProfilePhotoRow] = try await supabase
         .from("profiles")
-        .select("id,weight,age,gender,profile_pic_path,share_location_foreground,share_location_background")
+        .select(HubProfilePhoto.columns)
         .eq("id", value: userID)
-        .single()
+        .limit(1)
         .execute()
         .value
-      profilePicURL = imageService.publicImageURL(for: profile.profilePicPath)
+      profilePicURL = imageService.publicImageURL(for: HubProfilePhoto.path(in: rows))
     } catch {
-      profilePicURL = nil
+      // The request failed, which says nothing about the photo: the one
+      // on screen stays, as the list of lobbies does.
     }
   }
 
