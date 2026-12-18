@@ -885,7 +885,17 @@ struct LobbyView: View {
         statusMessage = "Motion opened for voting."
         await refreshMotionsIfNeeded(force: true)
       } catch {
-        statusMessage = UserFacingError.message(couldNot: "create the motion", error: error)
+        switch MotionProposal.failure(
+          refusedAsSecondOpenMotion: DatabaseError.isUniqueViolation(error)
+        ) {
+        case .anotherMotionIsOpen(let message):
+          // Another member's motion got there first. The words stay in the
+          // field; the other motion is shown at once, not in 30 seconds.
+          statusMessage = message
+          await refreshMotionsIfNeeded(force: true)
+        case .other:
+          statusMessage = UserFacingError.message(couldNot: "create the motion", error: error)
+        }
       }
     }
   }
