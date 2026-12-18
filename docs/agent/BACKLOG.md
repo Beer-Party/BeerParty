@@ -333,6 +333,44 @@ applied on 2026-11-26.
   it as a tested function. `endLocationSharing` and the lines around it
   are changed by the open pull request for B36 (#142); do this after it
   is merged. Found 2026-12-13.
+- [ ] **S18: a profile photo can be replaced but never taken down.**
+  `ProfileSetupView` offers "Tap the picture to change it" and, for a
+  photo that was chosen and not saved yet, "Keep my current picture"
+  (`ProfilePhotoChoice.removeTitle`); nothing on the screen removes
+  the saved one. The bucket is public (S9), so the picture stays
+  fetchable by its link, and on every member's "Live BAC" list and
+  map, until another picture takes its place. The save could not
+  remove it either: `saveProfile` upserts a `UserProfile`, and Swift's
+  generated encoding leaves an empty `profilePicPath` out of the
+  request, so the column keeps its value. Fix in the app: with a saved
+  photo and none newly chosen, a "Remove my picture" line under the
+  avatar; "Save" then writes `profile_pic_path` as an explicit null
+  and deletes the file afterwards (`removeProfileImage`, best effort,
+  as for a replaced photo; whether the bucket's rules allow the delete
+  is not in the repo, see S9). "What is written and which file goes"
+  as a small tested function next to `ProfilePhotoPath.replacedPath`,
+  with a test that the request really carries the null. The hub and
+  the lobby already draw the placeholder for an empty path. Found
+  2026-12-18.
+- [ ] **S19 `needs-owner`: the Lock Screen buttons' sign-in token lies
+  in a plain settings file.** While "Widget quick add" is on,
+  `LobbyQuickAddStore.saveContext` writes the whole
+  `LobbyQuickAddContext`, with the user's `accessToken`, as JSON into
+  the app group's `UserDefaults`
+  (`LobbyLiveActivityService.updateContext`), because the widget has
+  to send requests as the user. That file is not encrypted beyond the
+  phone's own lock and is part of a backup of the phone; the place iOS
+  has for such a value is the Keychain. The risk is small: the token
+  is good for an hour at most, the refresh token is not stored there,
+  and the context is removed at sign-out and when the lobby closes
+  (S8, B37). Doing it properly means a Keychain group shared by app
+  and widget, which is a new entitlement (`keychain-access-groups`)
+  for both targets, and the rules keep entitlements with the owners.
+  Owner: decide whether it is worth it; if so, open an `agent-queue`
+  issue that allows the entitlement, and the agent moves the token
+  (readable after the first unlock, so the buttons work on a locked
+  phone) and leaves the rest of the context where it is. Found
+  2026-12-18.
 
 ## 2. Bugs
 
@@ -1183,6 +1221,34 @@ applied on 2026-11-26.
   because the vote is in the list by then) is skipped as intended;
   cover that case in the tests. Do this after B43, which changes the
   same function. Found 2026-12-16.
+- [ ] **Q19: with background sharing on, a phone in the pocket most
+  likely goes on asking for the whole lobby all night.** The four
+  timers of `LobbyView` never look at `scenePhase`; it is read in one
+  place, to stop drawing the map. Usually that does not matter: iOS
+  suspends an app in the background and its timers with it. With
+  "Share my location in background" on, the location updates keep the
+  app running, and then every timer goes on firing behind the lock
+  screen:
+  every 30 seconds the lobby's status, the member ids, the motions
+  with their votes, the new drinks and the lobby events (six
+  requests); every 20 seconds the other members' positions (three
+  requests, for a map that says "Map pauses while app is in
+  background"); every two minutes all drinks and the roster; every
+  five minutes the BAC write. That is about twenty requests a minute
+  for as long as the lobby screen is the open one, on mobile data and
+  battery, for things nobody is looking at. What the background does
+  need: the phone's own position and its re-send (`LocationResend`),
+  whether the lobby has closed (so that sharing ends), and the motions
+  while the Lock Screen buttons are on (they show the vote). Fix: a
+  small tested function in `LobbyPolling` that says, for "app active
+  or not" and "quick add on or not", which of the refreshes a tick may
+  run (in the background: status and own position always, motions
+  only with quick add on, the rest not), used by the four `onReceive`
+  blocks; and one full round of the skipped refreshes when
+  `scenePhase` becomes `.active` again, so the screen is not stale for
+  up to two minutes after unlocking. Not measured on a phone; an owner
+  can see it in Supabase's API request count with one phone locked in
+  an open lobby, background sharing on. Found 2026-12-18.
 
 ## 4. UX
 
@@ -1362,3 +1428,39 @@ applied on 2026-11-26.
   the answer), and drop the warning line from `DrinkTime`. The database
   sets the time, so a phone with a wrong clock no longer shortens or
   lengthens its own window. Found 2026-12-13.
+- [ ] **U20: who has made it home is said once and shown nowhere.**
+  A "Made it home" reaches the other phones as one line in the status
+  banner ("... is safely at the fortress of dreams."), on phones that
+  have the lobby screen open at that moment. The banner holds one
+  message: the next "Added Beer." or failed request replaces it, and
+  of two members who arrive within the same 30 seconds only the later
+  one is named (`LobbyEventFeed.announcement` takes the latest).
+  Someone who opens the lobby afterwards is told nothing at all:
+  `loadLobbyAnalytics` puts everything that has happened so far into
+  `systemNotices` as "known" on purpose, and nothing on the screen
+  reads that list for display. So the question the button exists for,
+  "is everybody home?", cannot be answered by looking at the lobby;
+  the sender alone has a line ("You made it home"). Fix: a tested
+  function `LobbyEventFeed.homeUserIDs(in:)` over the notices that are
+  already loaded, handed to `LiveBACRows.rows`, and in
+  `LiveBACSection` a small house symbol with "Home" next to the name
+  of each such member (in the VoiceOver label too). No new request and
+  no database change; it works with the prefixed rows and with
+  `lobby_events`. Found 2026-12-18.
+- [ ] **U21 (after B44's pull request #171 is merged): with "Precise
+  Location" off, sharing shows no pin and no reason.** Since B44 a
+  position is shared only when its circle of uncertainty is at most
+  150 metres (`PositionQuality`). A phone on which the user has
+  switched "Precise Location" off for the app only gets positions
+  that are kilometres wide, so none passes: the switch says "on",
+  no pin appears on any phone, and the line under the switch stays
+  silent, because `LocationTrackingPlan.needsSettingsHint` only knows
+  "no permission at all". (Before B44 such a phone put a pin
+  kilometres off on everybody's map, which was worse.) Fix: let
+  `LocationTrackingService` publish `accuracyAuthorization` next to
+  `authorizationStatus` (the same delegate call reports both), add
+  `LocationTrackingPlan.needsPreciseHint(wantsTracking:status:accuracy:)`
+  with tests, and show under the switch: "Precise Location is off for
+  BeerParty, so your position is not shown. Switch it on in the
+  Settings app (BeerParty > Location)." Noted in the log of B44,
+  2026-12-17. Found 2026-12-18.
