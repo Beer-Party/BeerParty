@@ -29,7 +29,7 @@
 - Not changed: the database (the column was already allowed to be
   empty), the hub and the lobby (they draw the placeholder for an
   empty path already).
-- Twelve new tests in `ProfilePhotoPathTests`, among them that the
+- Thirteen new tests in `ProfilePhotoPathTests`, among them that the
   request really carries the null.
 - Only `ProfileSetupView.swift`, `ProfilePhotoChoice.swift`,
   `ProfilePhotoPath.swift` and the tests change; none of today's
