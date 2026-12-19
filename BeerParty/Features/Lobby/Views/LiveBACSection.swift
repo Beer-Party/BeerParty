@@ -42,6 +42,17 @@ struct LiveBACSection: View {
               .background(AeroTheme.aqua.opacity(0.20), in: Capsule())
           }
 
+          if row.isHome {
+            // Stays for as long as the lobby is shown: the banner line about
+            // it is gone with the next message.
+            Label("Home", systemImage: "house.fill")
+              .font(.caption2.weight(.bold))
+              .labelStyle(.titleAndIcon)
+              .lineLimit(1)
+              .fixedSize()
+              .foregroundStyle(.secondary)
+          }
+
           Spacer(minLength: 8)
 
           Text("\(row.bac, specifier: "%.2f")‰")
@@ -54,7 +65,7 @@ struct LiveBACSection: View {
     }
     .padding(.vertical, 4)
     .accessibilityElement(children: .ignore)
-    .accessibilityLabel(row.isCurrentUser ? "\(row.nickname), you" : row.nickname)
+    .accessibilityLabel(row.accessibilityLabel)
     .accessibilityValue(String(format: "%.2f per mille", row.bac))
   }
 

@@ -1437,7 +1437,7 @@ applied on 2026-11-26.
   the answer), and drop the warning line from `DrinkTime`. The database
   sets the time, so a phone with a wrong clock no longer shortens or
   lengthens its own window. Found 2026-12-13.
-- [ ] **U20: who has made it home is said once and shown nowhere.**
+- [x] **U20 (done 2026-12-19): who has made it home is said once and shown nowhere.**
   A "Made it home" reaches the other phones as one line in the status
   banner ("... is safely at the fortress of dreams."), on phones that
   have the lobby screen open at that moment. The banner holds one

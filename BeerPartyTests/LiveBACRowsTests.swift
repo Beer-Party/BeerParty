@@ -89,4 +89,50 @@ final class LiveBACRowsTests: XCTestCase {
   func testNoMembersGiveNoRows() {
     XCTAssertEqual(LiveBACRows.rows(current: [], members: [], currentUserID: me), [])
   }
+
+  // MARK: home (U20)
+
+  func testNobodyIsHomeUnlessToldSo() {
+    let rows = LiveBACRows.rows(
+      current: [snapshot(anna, "Anna", 0.9), snapshot(me, "Me", 0.45)],
+      members: [member(me, "Me"), member(anna, "Anna")],
+      currentUserID: me
+    )
+    XCTAssertEqual(rows.map(\.isHome), [false, false])
+  }
+
+  func testMembersWhoMadeItHomeAreMarked() {
+    let rows = LiveBACRows.rows(
+      current: [snapshot(anna, "Anna", 0.9), snapshot(me, "Me", 0.45), snapshot(ben, "Ben", 0)],
+      members: [member(me, "Me"), member(anna, "Anna"), member(ben, "Ben")],
+      currentUserID: me,
+      homeUserIDs: [anna, me]
+    )
+    XCTAssertEqual(rows.map(\.isHome), [true, true, false])
+  }
+
+  // Somebody who went home and then left the lobby has no line to mark.
+  func testAHomeMemberWhoIsNotInTheLobbyAddsNoRow() {
+    let rows = LiveBACRows.rows(
+      current: [snapshot(anna, "Anna", 0.9)],
+      members: [member(anna, "Anna")],
+      currentUserID: me,
+      homeUserIDs: [ben]
+    )
+    XCTAssertEqual(rows.map(\.nickname), ["Anna"])
+    XCTAssertEqual(rows.map(\.isHome), [false])
+  }
+
+  func testVoiceOverSaysYouAndHome() {
+    func label(isCurrentUser: Bool, isHome: Bool) -> String {
+      LiveBACRow(
+        userId: anna, nickname: "Anna", bac: 0.3, isCurrentUser: isCurrentUser,
+        profilePicPath: nil, barFraction: 0.6, isHome: isHome
+      ).accessibilityLabel
+    }
+    XCTAssertEqual(label(isCurrentUser: false, isHome: false), "Anna")
+    XCTAssertEqual(label(isCurrentUser: true, isHome: false), "Anna, you")
+    XCTAssertEqual(label(isCurrentUser: false, isHome: true), "Anna, home")
+    XCTAssertEqual(label(isCurrentUser: true, isHome: true), "Anna, you, home")
+  }
 }
