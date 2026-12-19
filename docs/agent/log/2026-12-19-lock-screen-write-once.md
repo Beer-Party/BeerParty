@@ -32,7 +32,7 @@
   by then) writes nothing and the buttons stay hidden. A request made
   before the app has read the vote still says "show" and is written,
   as before this change.
-- New file `Features/Lobby/QuickAddContextWrite.swift`; thirteen new
+- New file `Features/Lobby/QuickAddContextWrite.swift`; twelve new
   tests in `QuickAddContextWriteTests`.
 - `LobbyView.swift` is not touched. All of today's branches were
   merged together in a scratch copy without conflict.
