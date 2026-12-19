@@ -26,4 +26,14 @@ enum ProfilePhotoPath {
     guard old.lowercased().hasPrefix(folder) else { return nil }
     return old
   }
+
+  /// The file to delete once the profile has been saved without a picture
+  /// (the user took it down), or nil when there was none. As above, only a
+  /// file in the user's own folder is ever named.
+  static func removedPath(old: String?, userID: UUID) -> String? {
+    guard let old, !old.isEmpty else { return nil }
+    let folder = "\(userID.uuidString)/".lowercased()
+    guard old.lowercased().hasPrefix(folder) else { return nil }
+    return old
+  }
 }
