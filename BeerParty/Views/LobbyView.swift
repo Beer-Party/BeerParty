@@ -128,7 +128,12 @@ struct LobbyView: View {
           rows: LiveBACRows.rows(
             current: snapshot.current,
             members: members,
-            currentUserID: currentUserID
+            currentUserID: currentUserID,
+            homeUserIDs: LobbyEventFeed.homeUserIDs(
+              in: systemNotices,
+              currentUserID: currentUserID,
+              currentUserHasSent: hasSentMadeItHome
+            )
           )
         )
         .aeroRows()
