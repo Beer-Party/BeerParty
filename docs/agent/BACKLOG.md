@@ -1230,7 +1230,7 @@ applied on 2026-11-26.
   because the vote is in the list by then) is skipped as intended;
   cover that case in the tests. Do this after B43, which changes the
   same function. Found 2026-12-16.
-- [ ] **Q19: with background sharing on, a phone in the pocket most
+- [x] **Q19 (done 2026-12-19): with background sharing on, a phone in the pocket most
   likely goes on asking for the whole lobby all night.** The four
   timers of `LobbyView` never look at `scenePhase`; it is read in one
   place, to stop drawing the map. Usually that does not matter: iOS
