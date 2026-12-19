@@ -333,7 +333,7 @@ applied on 2026-11-26.
   it as a tested function. `endLocationSharing` and the lines around it
   are changed by the open pull request for B36 (#142); do this after it
   is merged. Found 2026-12-13.
-- [ ] **S18: a profile photo can be replaced but never taken down.**
+- [x] **S18 (done 2026-12-19): a profile photo can be replaced but never taken down.**
   `ProfileSetupView` offers "Tap the picture to change it" and, for a
   photo that was chosen and not saved yet, "Keep my current picture"
   (`ProfilePhotoChoice.removeTitle`); nothing on the screen removes
