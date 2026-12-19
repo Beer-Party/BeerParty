@@ -1209,7 +1209,7 @@ applied on 2026-11-26.
   "request failed" can be told apart), decoded into a small type of
   its own with a test for a row that has only that column. No
   behaviour changes when the row is complete. Found 2026-12-16.
-- [ ] **Q18: the Lock Screen buttons are written again every 30
+- [x] **Q18 (done 2026-12-19): the Lock Screen buttons are written again every 30
   seconds with nothing changed.** `refreshMotionsIfNeeded` ends with
   `syncLiveActivityContext()`, and the timer calls it every 30 seconds
   while quick add is on. Each call encodes the context into the shared
