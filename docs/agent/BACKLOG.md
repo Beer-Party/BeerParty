@@ -1456,7 +1456,7 @@ applied on 2026-11-26.
   of each such member (in the VoiceOver label too). No new request and
   no database change; it works with the prefixed rows and with
   `lobby_events`. Found 2026-12-18.
-- [ ] **U21 (after B44's pull request #171 is merged): with "Precise
+- [x] **U21 (done 2026-12-19; B44's pull request #171 is merged): with "Precise
   Location" off, sharing shows no pin and no reason.** Since B44 a
   position is shared only when its circle of uncertainty is at most
   150 metres (`PositionQuality`). A phone on which the user has

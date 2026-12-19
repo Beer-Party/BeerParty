@@ -156,6 +156,11 @@ struct LobbyView: View {
             wantsTracking: locationSharing.sharesInForeground,
             status: locationTrackingService.authorizationStatus
           ),
+          showsPreciseHint: LocationTrackingPlan.needsPreciseHint(
+            wantsTracking: locationSharing.sharesInForeground,
+            status: locationTrackingService.authorizationStatus,
+            accuracy: locationTrackingService.accuracyAuthorization
+          ),
           onRecentre: { withAnimation { _ = frameVisibleMembers() } },
           onForegroundSharingChange: {
             // Switching it by hand is the way to share again after "Made it home".

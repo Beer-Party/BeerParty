@@ -36,4 +36,20 @@ enum LocationTrackingPlan {
 
   static let settingsHint =
     "Location access is off for BeerParty. Allow it in the Settings app (BeerParty > Location) to share your location."
+
+  /// True when sharing is switched on and allowed, but "Precise Location" is
+  /// off for the app. iOS then only gives positions that are kilometres
+  /// wide, and none of those is shared (`PositionQuality`): the switch says
+  /// "on" and no pin appears, so the screen should say why.
+  static func needsPreciseHint(
+    wantsTracking: Bool,
+    status: CLAuthorizationStatus,
+    accuracy: CLAccuracyAuthorization
+  ) -> Bool {
+    guard step(wantsTracking: wantsTracking, status: status) == .start else { return false }
+    return accuracy == .reducedAccuracy
+  }
+
+  static let preciseHint =
+    "Precise Location is off for BeerParty, so your position is not shown. Switch it on in the Settings app (BeerParty > Location)."
 }

@@ -21,6 +21,9 @@ struct MemberMapSection: View {
   let showsPausedHint: Bool
   /// True when sharing is switched on but iOS gives the app no location.
   let showsSettingsHint: Bool
+  /// True when sharing is switched on but "Precise Location" is off, so no
+  /// position is exact enough to be shown.
+  let showsPreciseHint: Bool
   let onRecentre: () -> Void
   /// Called after each of the two switches was changed.
   let onForegroundSharingChange: () -> Void
@@ -86,6 +89,12 @@ struct MemberMapSection: View {
 
       if showsSettingsHint {
         Text(LocationTrackingPlan.settingsHint)
+          .font(.footnote)
+          .foregroundStyle(.secondary)
+      }
+
+      if showsPreciseHint {
+        Text(LocationTrackingPlan.preciseHint)
           .font(.footnote)
           .foregroundStyle(.secondary)
       }

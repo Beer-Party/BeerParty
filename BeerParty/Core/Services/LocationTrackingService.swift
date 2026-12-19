@@ -5,6 +5,9 @@ import Combine
 @MainActor
 final class LocationTrackingService: NSObject, ObservableObject {
   @Published private(set) var authorizationStatus: CLAuthorizationStatus = .notDetermined
+  /// Whether iOS gives the app exact positions, or only the wide area a
+  /// user gets with "Precise Location" switched off for the app.
+  @Published private(set) var accuracyAuthorization: CLAccuracyAuthorization = .fullAccuracy
   @Published private(set) var lastLocation: CLLocation?
 
   var onLocationUpdate: ((CLLocation) -> Void)?
@@ -27,6 +30,7 @@ final class LocationTrackingService: NSObject, ObservableObject {
     // updates, and uploads, low while nobody moves.
     manager.pausesLocationUpdatesAutomatically = false
     authorizationStatus = manager.authorizationStatus
+    accuracyAuthorization = manager.accuracyAuthorization
   }
 
   func startTracking(allowsBackground: Bool) {
@@ -75,6 +79,8 @@ extension LocationTrackingService: CLLocationManagerDelegate {
   func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
     Task { @MainActor in
       authorizationStatus = manager.authorizationStatus
+      // The same call reports a changed "Precise Location" switch.
+      accuracyAuthorization = manager.accuracyAuthorization
       if wantsTracking {
         applyTrackingPlan(mayAskPermission: false)
       }
