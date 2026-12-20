@@ -26,8 +26,8 @@ struct LobbyView: View {
   @State private var currentUserID: UUID?
   @State private var isLobbyActive: Bool = true
   @State private var lobbyCreatorID: UUID?
-  @State private var lastBacSyncedAt: Date?
-  @State private var lastBacSyncedValue: Double?
+  // This member's BAC as last written to the server.
+  @State private var bacUpload = BACUpload()
   @State private var lastDrinkCursor: Date?
   // The invite code of the header: being fetched, shown, kept for sharing.
   @State private var inviteCodeReveal = InviteCodeReveal()
@@ -1377,18 +1377,13 @@ struct LobbyView: View {
   private func syncCurrentUserBACIfNeeded(at timestamp: Date, force: Bool = false) async {
     // This write is an upsert into `member_state` as well.
     guard shouldContinueLiveUpdates, !locationSharing.isLeavingLobby else { return }
-    let minSyncIntervalSeconds: TimeInterval = 240
-    if !force, let lastSyncedAt = lastBacSyncedAt, timestamp.timeIntervalSince(lastSyncedAt) < minSyncIntervalSeconds {
-      return
-    }
+    guard bacUpload.mayBeDue(at: timestamp, forced: force) else { return }
 
     guard let userId = currentUserID else { return }
     let snapshot = buildBacSnapshot(at: timestamp)
     guard let myBAC = snapshot.current.first(where: { $0.userId == userId })?.bac else { return }
 
-    if !force, let lastValue = lastBacSyncedValue, abs(lastValue - myBAC) < 0.005 {
-      return
-    }
+    guard bacUpload.isWorthSending(myBAC, forced: force) else { return }
 
     do {
       try await backendCoordinator.upsertMemberBAC(
@@ -1397,8 +1392,7 @@ struct LobbyView: View {
         bac: myBAC
       )
 
-      lastBacSyncedAt = timestamp
-      lastBacSyncedValue = myBAC
+      bacUpload.sent(myBAC, at: timestamp)
     } catch {
       // The five-minute timer tries again by itself; a message every five
       // minutes without signal would only replace what the user just did.
