@@ -371,6 +371,30 @@ applied on 2026-11-26.
   (readable after the first unlock, so the buttons work on a locked
   phone) and leaves the rest of the context where it is. Found
   2026-12-18.
+- [ ] **S20: an invite code is a short word the host makes up, and
+  codes can be tried without limit.** "Make Lobby" takes any code of
+  four characters or more (`MakeLobbyView.canSubmit`), typed by the
+  host, so open lobbies are called "beer", "party" or "1234". Joining
+  asks the database for the open lobby with the typed code
+  (`LobbyBackendService.joinLobby`), as often as someone likes, and
+  the `join_lobby` function written for S11 counts no attempts either.
+  Today that hardly matters, because S11 lets a modified client in
+  without any code. Once S11 step 2 is applied, the code is the only
+  thing between a stranger with an account and what members read:
+  live positions, drinks and the body values behind the BAC. Whoever
+  gets in is not announced; a new name just appears in the lists
+  within two minutes, under a nickname of their choosing. Fix in
+  steps. Step 1, app only: "Make Lobby" opens with a code already
+  filled in, six characters drawn by `SystemRandomNumberGenerator`
+  from letters and digits that cannot be mistaken for each other (no
+  0/O, 1/I/L), made by a small tested function; the host can still
+  type their own, and the footer says that a code nobody can guess
+  keeps strangers out. Step 2, a migration file, `needs-owner` to
+  apply: `join_lobby` notes failed attempts per user in a small table
+  and refuses further ones for a while after, say, ten in an hour.
+  Step 3 (after B5 step 4, when `lobby_events` is the only place for
+  events): a "joined" event, so that the banner says "... joined the
+  lobby." on the other phones. Found 2026-12-20.
 
 ## 2. Bugs
 
@@ -1258,6 +1282,31 @@ applied on 2026-11-26.
   up to two minutes after unlocking. Not measured on a phone; an owner
   can see it in Supabase's API request count with one phone locked in
   an open lobby, background sharing on. Found 2026-12-18.
+- [ ] **Q20: `LobbyBackendService.swift` is 1,450 lines.** After Q2 it
+  is the largest file of the app: fourteen public types at the top
+  (errors, `LobbyDrink`, `LobbyMotion`, `LobbyMemberData` and others,
+  lines 10 to 201), one struct with every request the lobby makes
+  (lines 203 to 1271: joining and making, closing, leaving, deleting,
+  drinks, "Made it home", motions, the roster, positions, the BAC
+  write), and thirteen row and request types at the end. A change to
+  one request means finding it among the others, and two pull requests
+  on unrelated requests meet in one file. The way out has been begun:
+  `LobbyBackendService+Events.swift` holds the event requests as an
+  extension. Fix, one part per run as for Q2, moving code only and
+  changing no request: (1) the public types into
+  `Core/Models/LobbyData.swift` (or next to `Lobby.swift`); (2)
+  motions (`createMotion` to `notifyMotionArrivalIfNeeded`, with
+  `LobbyMotionRow`, `LobbyMotionVoteRow`, `MotionNotificationRow`)
+  into `LobbyBackendService+Motions.swift`; (3) positions and the BAC
+  write into `+Location.swift`; (4) drinks into `+Drinks.swift`; (5)
+  joining, making, closing, leaving and deleting into
+  `+Lifecycle.swift`. The row types are `private` to the file today;
+  each moves with the requests that use it, and one that two parts use
+  (`DrinkRow` is read by the load and by the drink requests) loses
+  `private` and stays in the main file. Skip a part while an open pull
+  request changes the functions it would move. No new unit tests are
+  needed for a move; the build and the existing tests are the
+  check. Found 2026-12-20.
 
 ## 4. UX
 
@@ -1473,3 +1522,22 @@ applied on 2026-11-26.
   BeerParty, so your position is not shown. Switch it on in the
   Settings app (BeerParty > Location)." Noted in the log of B44,
   2026-12-17. Found 2026-12-18.
+- [ ] **U22: the BAC is shown in per mille only.** The lobby writes
+  "0.80‰" in the Live BAC list (`LiveBACSection`), in the buddy
+  comparison (`BuddySection`, `BuddyComparison.headline`), under the
+  finger on the graph (`BACGraphSection`) and says "per mille" to
+  VoiceOver. That is the unit of most of continental Europe. In the
+  United States, Canada, the United Kingdom, Australia and New Zealand
+  the same value is written as a percentage, "0.080%", and the limit
+  people know is "0.08". A user there reads "0.80" as ten times what
+  it is, or cannot place the sign at all. The app already follows the
+  phone's region for the weight (`WeightUnitPreference`, U11). Fix: a
+  small tested type `BACUnit` (`perMille`, `percent`) chosen from
+  `Locale.current.region` in the same way, with one function that
+  writes a value (per mille with two decimals as today, percent as a
+  tenth of the value with three decimals) and one for the spoken form
+  ("0.08 percent"); the four places above use it, and the numbers on
+  the graph's left axis too. The value itself, what is stored and what
+  is uploaded stay in per mille. Owners: if you would rather have one
+  unit for everybody, or a switch in the profile, say so in an
+  `agent-queue` issue; otherwise the region decides. Found 2026-12-20.
