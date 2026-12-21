@@ -975,6 +975,65 @@ applied on 2026-11-26.
   gets coarse positions then has no pin instead of a wrong one; say so
   in the pull request, and keep the limits as named constants the
   owners can change. Found 2026-12-16.
+- [ ] **B45: the times of a motion come from the proposer's phone
+  clock.** `LobbyBackendService.createMotion` works out `target_at` and
+  `voting_closes_at` from `Date()` on the phone and sends them; only
+  `created_at` is the database's (`now()`). The trigger
+  `set_motion_timestamps` (`supabase/schema.sql`, section 4) fills the
+  two in only when they are missing, and the rule `motions_insert_member`
+  does not look at them. Everything after that reads them as true: the
+  database refuses votes after `voting_closes_at` and decides the motion
+  then, and "Motion time: Head towards ..." is said at `target_at`. With
+  a clock that is ten minutes fast, voting stays open for twenty minutes
+  and the lobby is sent off ten minutes late. With one that is slow,
+  voting is shorter by as much; from ten minutes slow (or the chosen
+  delay, when that is less) the database refuses the motion
+  (`motions_vote_close_after_create`, `motions_target_after_create`)
+  and the phone says "Couldn't create the motion", every time. Phones
+  that set their time by themselves agree to the second, so this is
+  rare; but a
+  modified app can also send any times it likes, for example a
+  `target_at` that does not fit `delay_minutes`, or a voting time that
+  ends next year, and after B40's file a lobby has one open motion at
+  most, so that motion stands in the way until every member has voted.
+  Fix in two steps. Step 1, a migration file, `needs-owner` to apply:
+  `set_motion_timestamps` always sets the three itself, whatever was
+  sent: `created_at := now()`, `target_at := created_at +
+  delay_minutes`, `voting_closes_at := least(created_at + 10 minutes,
+  target_at)` (the rule of B17, which the trigger does not know today).
+  Nothing changes for the current app on a phone with the right time.
+  Step 2, app, after the file is applied: `CreateMotionRequest` no
+  longer carries the two times and `MotionTally.votingClosesAt` goes;
+  the row that comes back already holds the database's times. Not the
+  other way round: without step 1 the trigger would give every motion
+  ten minutes of voting again (B17). Found 2026-12-21.
+- [ ] **B46: how old a position is, is decided by the clock of the
+  phone that sent it.** `LobbyView.handleOwnLocationUpdate` sends
+  `Date()` as `updated_at` with every position
+  (`upsertMemberLocation`), the database stores what it is given (no
+  trigger on `member_state`; the update rules only ask for the user's
+  own row), and every other phone hides a pin whose `updated_at` is
+  more than five minutes before its own `Date()`
+  (`LobbyView.visibleLocationRows`). A member whose clock is six
+  minutes slow shares the whole night and is on nobody's map but their
+  own, with no word about it; one whose clock is fast stays on the map
+  for that much longer after sharing has stopped.
+  `clear_stale_member_locations` (S5), which empties positions older
+  than an hour, reads the same column: a row dated ahead, by a wrong
+  clock or a modified app, is kept for as long as the date says, which
+  is what S5 was written to prevent. `MemberMapPins.spokenAge` already
+  has a line for "a time that lies ahead". Fix as a migration file,
+  `needs-owner` to apply: a trigger on `member_state`, before insert
+  and update, that sets `updated_at := now()` when `lat` or `lng` is
+  written with a new value (also to empty) and otherwise keeps the old
+  one, so that the BAC write still leaves the age of the position
+  alone (S14). No app change is needed: the phone may go on sending its
+  time, it is no longer used. The viewer's own clock still decides the
+  five minutes, but then one clock is wrong and not two, and the owner
+  of that clock sees every pin go, not just one. Check against a local
+  database built from `supabase/schema.sql`: a position write gets the
+  server's time, a BAC write keeps it, clearing the position counts as
+  a write. Found 2026-12-21.
 
 ## 3. Code health
 
@@ -1196,6 +1255,42 @@ applied on 2026-11-26.
   embedded) would save the id list as well; check with
   `supabase/schema.sql` that the rules allow it before doing so.
   Found 2026-12-16.
+- [ ] **Q21: every 20 seconds the map asks for the members' names and
+  photos again.** `LobbyBackendService.fetchMemberLocations` sends
+  three requests: `lobby_members` (ids and nicknames), `member_state`
+  (the positions) and `profiles` (photo paths). The lobby screen runs
+  it every 20 seconds (`locationRefreshTimer`) and once more after
+  each of its own uploads, for as long as live updates last. The
+  first and the third answer what the screen already holds: `members`
+  has every member's nickname and photo path, and is kept fresh by
+  `refreshMembersIfNeeded` (30 seconds) and `reloadRosterIfChanged`
+  (two minutes). Over a night of five hours that is about 1,800
+  requests per phone that bring nothing new, on mobile data and on
+  the battery, and when the first of them fails the map is not
+  refreshed at all. Fix: read only `member_state` (`user_id,lat,lng,updated_at`)
+  and join the rows with `members` in a small tested function: the
+  name and photo of the member with that id; a position whose user is
+  not in the roster is left out (today it is drawn as "Member", which
+  S16 names as a way for someone who has left to stay on the map). A
+  member who joined within the last 30 seconds then gets their pin at
+  the next roster refresh. `MemberLocationData` stays as it is, so
+  `MemberMapSection` and `MemberMapPins` do not change. Found
+  2026-12-21.
+- [ ] **Q22: two reads of the lobby screen ask for more than they
+  use.** (1) `LobbyBackendService.fetchLocationSharingSettings` needs
+  the two sharing switches and asks for
+  `id,weight,age,gender,profile_pic_path,share_location_foreground,share_location_background`,
+  decoded as a whole `UserProfile`, at every load and every
+  pull-to-refresh of a lobby. It is the user's own row, so nobody
+  learns anything, but weight, age and gender travel each time for
+  nothing, as they did on the hub (Q17). It also uses `.single()`,
+  which fails in the same way for "no row" and for "no connection".
+  (2) `fetchLobbyMemberIDs`, sent every 30 seconds, asks for
+  `user_id,nickname` and uses the ids. Fix: for (1) ask for the two
+  columns as a plain list with `limit(1)` and a small row type (as
+  `HubProfilePhoto` does for the hub), with "no row" answered as both
+  switches off and tested; for (2) ask for `user_id` alone. No
+  behaviour changes. Found 2026-12-21.
 - [x] **Q17 (done 2026-12-17): the hub reads weight, age and gender to show a photo.**
   `PreLobbyView.loadProfileSummary` asks for
   `id,weight,age,gender,profile_pic_path,share_location_foreground,share_location_background`
@@ -1411,6 +1506,33 @@ applied on 2026-11-26.
   banner still appears after a real tap, and that the refusals of B34
   (Live Activities off, lobby closed) still put the switch back. Found
   2026-12-10.
+- [ ] **U23: "Motion time" only reaches phones that have the lobby
+  open.** When a motion has passed and its time has come, the lobby
+  screen puts "Motion time: Head towards ..." into its banner
+  (`resolveAndNotifyMotionsIfNeeded`, `announceNewSystemNotices`). The
+  app sends no notification of any kind (`UNUserNotificationCenter` is
+  used nowhere), so a phone in a pocket, which is where phones are in
+  a bar, says nothing; its owner hears from a friend that the group is
+  leaving, or does not. If no phone has the lobby open at that
+  moment, nobody is told until someone opens it. The vote buttons on
+  the Lock Screen show that a motion exists, not that it passed or
+  that it is time. Fix without a server, as a first step: when the
+  lobby screen learns that a motion has passed and its `target_at` is
+  still ahead, it plans a local notification for that time ("Motion
+  time: Head towards ...", with the lobby's name), under the motion's
+  id so that it is planned once, and takes it back when the lobby
+  closes, is left or deleted, or the user signs out. "What to plan
+  and what to take back", from the motions as read and the ones
+  already planned, as a small tested function. Permission is asked
+  the first time the user proposes a motion or votes, not at launch,
+  and a refusal changes nothing else. This reaches every phone that
+  had the lobby open between the result and the time, which with a
+  vote of a few minutes is most of them. A phone that never saw the
+  result needs a push from the server (`needs-owner`: an APNs key and
+  an edge function; the agent may not deploy either). Owners: this
+  adds a permission prompt; if you do not want one, say so in an
+  `agent-queue` issue or tag this item `needs-owner`. Found
+  2026-12-21.
 - [ ] **U19 (step 1, the migration file, written 2026-12-16 as
   `20261216110000_drinks_created_at_for_edit_window.sql`, section 0; the
   app step waits until an owner has applied it): a drink logged for earlier in the evening cannot be
