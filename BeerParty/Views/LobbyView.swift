@@ -42,11 +42,11 @@ struct LobbyView: View {
       span: MKCoordinateSpan(latitudeDelta: 0.12, longitudeDelta: 0.12)
     )
   )
-  @State private var locationRows: [MemberLocationData] = []
+  // What the map draws, and whether it has been moved to the members yet.
+  @State private var mapRows = MemberMapRows()
   // This member's sharing: the two switches, and whether it has ended, is
   // paused after "Made it home" or stopped while leaving.
   @State private var locationSharing = LobbyLocationSharing()
-  @State private var hasCenteredMap = false
   @State private var lockScreenAccessToken: String?
   @State private var lastCustomPreset: QuickAddDrinkPreset?
   @State private var isQuickAddWidgetEnabled = false
@@ -364,8 +364,7 @@ struct LobbyView: View {
   }
 
   private var visibleLocationRows: [MemberLocationData] {
-    let staleCutoff = Date().addingTimeInterval(-5 * 60)
-    return locationRows.filter { $0.updatedAt >= staleCutoff }
+    mapRows.visible(now: Date())
   }
 
   private var currentUserNickname: String? {
@@ -573,7 +572,7 @@ struct LobbyView: View {
         endLocationSharing()
         // The own pin goes at once; the other phones drop it at their next
         // 20-second refresh.
-        locationRows.removeAll { $0.userId == currentUserID }
+        mapRows.remove(userID: currentUserID)
       }
       statusMessage = MadeItHomeSharing.confirmation(
         nickname: currentUserNickname,
@@ -1110,10 +1109,10 @@ struct LobbyView: View {
   private func refreshMemberLocations() async {
     do {
       let rows = try await backendCoordinator.fetchMemberLocations(lobbyID: lobbyID)
-      locationRows = rows
+      mapRows.loaded(rows)
 
-      if !hasCenteredMap, frameVisibleMembers() {
-        hasCenteredMap = true
+      if mapRows.wantsCentring, frameVisibleMembers() {
+        mapRows.centred()
       }
     } catch {
       // Ignore transient map refresh failures.
@@ -1124,10 +1123,9 @@ struct LobbyView: View {
   // when nobody is sharing a location yet.
   @MainActor
   private func frameVisibleMembers() -> Bool {
-    let coordinates = visibleLocationRows.map {
-      CLLocationCoordinate2D(latitude: $0.lat, longitude: $0.lng)
+    guard let region = MemberMapFraming.region(for: mapRows.coordinates(now: Date())) else {
+      return false
     }
-    guard let region = MemberMapFraming.region(for: coordinates) else { return false }
     mapPosition = .region(region)
     return true
   }
