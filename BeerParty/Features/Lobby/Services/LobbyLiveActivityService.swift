@@ -69,7 +69,12 @@ struct LobbyLiveActivityService {
       updatedAt: Date()
     )
 
-    if let defaults = UserDefaults(suiteName: LobbyQuickAddStore.appGroupID),
+    // Asked for every 30 seconds; written only when something differs from
+    // what is saved (Q18).
+    let contextChanged = !QuickAddContextWrite.saysTheSame(activeContext(), as: context)
+
+    if contextChanged,
+       let defaults = UserDefaults(suiteName: LobbyQuickAddStore.appGroupID),
        let data = try? JSONEncoder().encode(context)
     {
       defaults.set(data, forKey: LobbyQuickAddStore.key)
@@ -77,7 +82,7 @@ struct LobbyLiveActivityService {
 
     #if canImport(ActivityKit)
     if #available(iOS 16.2, *) {
-      Task { await upsertActivity(with: context) }
+      Task { await upsertActivity(with: context, contextChanged: contextChanged) }
     }
     #endif
   }
@@ -109,7 +114,7 @@ struct LobbyLiveActivityService {
 
   #if canImport(ActivityKit)
   @available(iOS 16.2, *)
-  private func upsertActivity(with context: LobbyQuickAddContext) async {
+  private func upsertActivity(with context: LobbyQuickAddContext, contextChanged: Bool) async {
     let attributes = LobbyQuickAddActivityAttributes(
       lobbyID: context.lobbyID.uuidString,
       lobbyName: context.lobbyName
@@ -124,7 +129,7 @@ struct LobbyLiveActivityService {
       updatedAt: context.updatedAt
     )
 
-    let staleDate = Date().addingTimeInterval(2 * 60 * 60)
+    let staleDate = Date().addingTimeInterval(QuickAddContextWrite.staleDateAhead)
 
     // An activity keeps the lobby name it was started with, so one that
     // belongs to another lobby is ended and a new one started. The list
@@ -147,6 +152,14 @@ struct LobbyLiveActivityService {
     }
 
     if let index = plan.update {
+      // The activities are still looked at every time, so that one iOS has
+      // ended is replaced (above and below). A running one with nothing new
+      // to show is left alone until its stale date comes near.
+      guard QuickAddContextWrite.updatesActivity(
+        contextChanged: contextChanged,
+        staleDate: running[index].content.staleDate,
+        now: Date()
+      ) else { return }
       await running[index].update(ActivityContent(state: contentState, staleDate: staleDate))
       return
     }
