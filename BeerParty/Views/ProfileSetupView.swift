@@ -55,6 +55,8 @@ struct ProfileSetupView: View {
   @State private var profilePicURL: URL?
   @State private var selectedPhotoItem: PhotosPickerItem?
   @State private var selectedPhotoData: Data?
+  // "Remove my picture" was tapped; "Save Profile" takes the saved one down.
+  @State private var isSavedPhotoMarkedForRemoval = false
   // Photos uploaded by a "Save" whose profile write then failed (S15).
   @State private var unsavedUploads = UnsavedPhotoUploads()
 
@@ -120,6 +122,34 @@ struct ProfileSetupView: View {
               .font(.footnote.weight(.semibold))
               .foregroundStyle(AeroTheme.aqua)
               .padding(.top, 2)
+              .disabled(isLoading)
+            }
+
+            // The saved picture can be taken down, not only replaced (S18).
+            switch savedPhotoLine {
+            case .nothing:
+              EmptyView()
+            case .offerRemoval:
+              Button(ProfilePhotoChoice.removeSavedTitle) {
+                isSavedPhotoMarkedForRemoval = true
+                message = ""
+              }
+              .buttonStyle(.plain)
+              .font(.footnote.weight(.semibold))
+              .foregroundStyle(AeroTheme.aqua)
+              .padding(.top, 2)
+              .disabled(isLoading)
+            case .removalPending:
+              Text(ProfilePhotoChoice.removalNote)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+              Button(ProfilePhotoChoice.keepSavedTitle) {
+                isSavedPhotoMarkedForRemoval = false
+              }
+              .buttonStyle(.plain)
+              .font(.footnote.weight(.semibold))
+              .foregroundStyle(AeroTheme.aqua)
               .disabled(isLoading)
             }
           }
@@ -277,7 +307,7 @@ struct ProfileSetupView: View {
       if let selectedPhotoData, let image = UIImage(data: selectedPhotoData) {
         Image(uiImage: image)
           .resizable()
-      } else if let profilePicURL {
+      } else if let profilePicURL, !isSavedPhotoMarkedForRemoval {
         AsyncImage(url: profilePicURL) { phase in
           switch phase {
           case .success(let image):
@@ -331,7 +361,15 @@ struct ProfileSetupView: View {
 
   /// True when there is a picture to show: one just chosen, or a saved one.
   private var hasProfilePicture: Bool {
-    selectedPhotoData != nil || profilePicURL != nil
+    selectedPhotoData != nil || (profilePicURL != nil && !isSavedPhotoMarkedForRemoval)
+  }
+
+  private var savedPhotoLine: ProfilePhotoChoice.SavedPhotoLine {
+    ProfilePhotoChoice.savedPhotoLine(
+      hasSavedPhoto: profilePicURL != nil,
+      hasChosenPhoto: selectedPhotoData != nil,
+      isMarkedForRemoval: isSavedPhotoMarkedForRemoval
+    )
   }
 
   /// False on "Edit Profile" until the saved profile has filled the form.
@@ -459,6 +497,8 @@ struct ProfileSetupView: View {
         return
       }
       selectedPhotoData = data
+      // A new picture replaces the saved one; "remove" is no longer meant.
+      isSavedPhotoMarkedForRemoval = false
       message = ""
     } catch {
       message = UserFacingError.message(couldNot: "load the photo", error: error)
@@ -510,7 +550,10 @@ struct ProfileSetupView: View {
       return
     }
 
-    var nextProfilePicPath = profilePicPath
+    // "Remove my picture" and no other picture chosen since: the profile
+    // is written without one and the file deleted afterwards.
+    let removesPhoto = savedPhotoLine == .removalPending
+    var nextProfilePicPath = removesPhoto ? nil : profilePicPath
     // The chosen photo and where it lies in the bucket, for the case that
     // the profile write below fails.
     var chosenPhotoUpload: (photo: Data, path: String)?
@@ -547,7 +590,7 @@ struct ProfileSetupView: View {
     do {
       try await supabase
         .from("profiles")
-        .upsert(profile)
+        .upsert(ProfileSaveRequest(profile: profile, removesPhoto: removesPhoto))
         .execute()
 
       // The profile now points at the new photo, so the one before it can
@@ -560,11 +603,20 @@ struct ProfileSetupView: View {
       ), !outdated.contains(replaced) {
         outdated.append(replaced)
       }
+      if removesPhoto,
+         let removed = ProfilePhotoPath.removedPath(old: profilePicPath, userID: userId),
+         !outdated.contains(removed) {
+        outdated.append(removed)
+      }
       for path in outdated {
         await imageService.removeProfileImage(path: path)
       }
       unsavedUploads = UnsavedPhotoUploads()
       profilePicPath = nextProfilePicPath
+      if removesPhoto {
+        profilePicURL = nil
+        isSavedPhotoMarkedForRemoval = false
+      }
 
       await authVM.refreshProfileState()
       onSaved?()
