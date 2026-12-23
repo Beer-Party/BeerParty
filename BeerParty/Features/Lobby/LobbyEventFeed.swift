@@ -244,6 +244,22 @@ enum LobbyEventFeed {
     notices.filter { $0.kind == .lobbyClosed }.map(\.at).max()
   }
 
+  /// The members who have sent "Made it home", from the notices read so
+  /// far, whichever way those arrived. The signed-in user counts from the
+  /// moment the send went through: the row of it only comes back with the
+  /// next poll.
+  static func homeUserIDs(
+    in notices: [LobbyNotice],
+    currentUserID: UUID? = nil,
+    currentUserHasSent: Bool = false
+  ) -> Set<UUID> {
+    var ids = Set(notices.filter { $0.kind == .madeItHome }.map(\.userId))
+    if currentUserHasSent, let currentUserID {
+      ids.insert(currentUserID)
+    }
+    return ids
+  }
+
   /// The time of the newest event row seen so far: the next poll asks only
   /// for events after it. Nil while no event row has been seen.
   static func eventCursor(in notices: [LobbyNotice]) -> Date? {

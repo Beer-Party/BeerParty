@@ -404,4 +404,47 @@ final class LobbyEventFeedTests: XCTestCase {
     let fresh = merge(rows: [homeRow(ben, nickname: "Ben", at: 30), homeRow(anna, at: 10)]).fresh
     XCTAssertEqual(announcement(fresh), .madeItHome(nickname: "Ben"))
   }
+
+  // MARK: who is home (U20)
+
+  func testNobodyIsHomeBeforeAnyoneSaysSo() {
+    XCTAssertEqual(LobbyEventFeed.homeUserIDs(in: []), [])
+    let others = merge(rows: [closedRow(anna, at: 0), dueRow(ben, motion: UUID(), at: 5)]).all
+    XCTAssertEqual(LobbyEventFeed.homeUserIDs(in: others), [])
+  }
+
+  func testAMemberIsHomeFromAPrefixedRowOrAnEvent() {
+    let all = merge(rows: [homeRow(anna, at: 0)], events: [event(.madeItHome, ben, at: 40)]).all
+    XCTAssertEqual(LobbyEventFeed.homeUserIDs(in: all), [anna, ben])
+  }
+
+  // The same tap written twice, and a second tap, are still one member.
+  func testAMemberIsHomeOnce() {
+    let all = merge(
+      rows: [homeRow(anna, at: 0), homeRow(anna, at: 3600)],
+      events: [event(.madeItHome, anna, at: 1)]
+    ).all
+    XCTAssertEqual(LobbyEventFeed.homeUserIDs(in: all), [anna])
+  }
+
+  // What the screen loads when it opens is not announced, but it is shown.
+  func testWhatWasLoadedWithTheScreenCounts() {
+    let loaded = merge(rows: [homeRow(ben, nickname: "Ben", at: 10)])
+    XCTAssertEqual(LobbyEventFeed.homeUserIDs(in: loaded.all), [ben])
+  }
+
+  func testTheSenderIsHomeBeforeTheRowComesBack() {
+    XCTAssertEqual(
+      LobbyEventFeed.homeUserIDs(in: [], currentUserID: anna, currentUserHasSent: true),
+      [anna]
+    )
+    XCTAssertEqual(
+      LobbyEventFeed.homeUserIDs(in: [], currentUserID: anna, currentUserHasSent: false),
+      []
+    )
+    XCTAssertEqual(
+      LobbyEventFeed.homeUserIDs(in: [], currentUserID: nil, currentUserHasSent: true),
+      []
+    )
+  }
 }
