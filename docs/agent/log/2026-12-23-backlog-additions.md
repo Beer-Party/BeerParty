@@ -52,10 +52,11 @@
     database could make that happen today (a member may read the
     lobby's drinks), and the two-minute reload would replace it.
   - `fetchNewDrinks` sends its cursor with three digits of a second
-    while the database keeps six. The app itself only writes three,
-    so the newest row is not fetched again; and if it were, it is
-    left out as already shown.
-- Where Q24 stands: in front of Q12, 25 lines above the nearest line
+    while the database keeps six. The app and the Lock Screen
+    buttons send a drink's time with three digits or none, so the
+    newest row is not fetched again; and if it were, it is left out
+    as already shown.
+- Where Q24 stands: in front of Q12, about 28 lines above the nearest line
   that an open pull request changes (#188 at Q15). This branch was
   merged with all thirteen open branches (#189 included) in a scratch
   copy without conflict.
