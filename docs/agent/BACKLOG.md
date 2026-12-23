@@ -1154,6 +1154,11 @@ applied on 2026-11-26.
     upload) moved to `LobbyLocationSharing`, with unit tests; eight
     `@State` properties became one. Left: quick add, lifecycle, then
     drinks and the load itself.
+  - [x] Part 23, 2026-12-19: closing, leaving or deleting on its way and
+    "the lobby is gone" moved to `LobbyLifecycle`, with unit tests; three
+    `@State` properties became one. Quick add was not taken: it would
+    rename a property the Q19 pull request of the same day reads. Left:
+    quick add, then drinks and the load itself.
 - [x] **Q3: fetch member avatars in one query.** `fetchLobbyAnalytics` and
   `fetchMemberLocations` run one `profiles` request per member, the second one every
   20 seconds. Done 2026-11-16.

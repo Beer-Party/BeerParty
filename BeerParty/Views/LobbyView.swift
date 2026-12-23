@@ -32,7 +32,8 @@ struct LobbyView: View {
   // The invite code of the header: being fetched, shown, kept for sharing.
   @State private var inviteCodeReveal = InviteCodeReveal()
   @State private var hideInviteCodeTask: Task<Void, Never>?
-  @State private var isLifecycleActionLoading: Bool = false
+  // Closing, leaving or deleting on its way, and "the lobby is gone".
+  @State private var lifecycle = LobbyLifecycle()
   // The first of the two taps that closing, deleting and leaving ask for.
   @State private var confirmation = TwoTapConfirmation()
   @State private var clearArmTask: Task<Void, Never>?
@@ -61,8 +62,6 @@ struct LobbyView: View {
   @State private var isPastMotionsExpanded = false
   @State private var selectedBuddyID: UUID?
   @State private var lobbyClosedAt: Date?
-  @State private var isLobbyGone = false
-  @State private var isShowingLobbyGoneAlert = false
   @State private var isDrinkHistoryExpanded = false
   // The "Edit Drink" sheet, and the drink being saved or deleted right now.
   @State private var drinkCorrection = DrinkCorrection()
@@ -191,7 +190,7 @@ struct LobbyView: View {
             hasSentMadeItHome: hasSentMadeItHome,
             isSendingMadeItHome: madeItHome.isSending,
             canSendMadeItHome: canSendMadeItHome,
-            isLifecycleActionLoading: isLifecycleActionLoading,
+            isLifecycleActionLoading: lifecycle.isActionRunning,
             isCloseArmed: confirmation.isArmed(.closingTime),
             isDeleteArmed: confirmation.isArmed(.deleteLobby),
             isLeaveArmed: confirmation.isArmed(.leaveLobby)
@@ -289,7 +288,7 @@ struct LobbyView: View {
         onSave: { Task { await saveDrinkEdit(drink) } }
       )
     }
-    .alert(LobbyOpenState.goneMessage, isPresented: $isShowingLobbyGoneAlert) {
+    .alert(LobbyOpenState.goneMessage, isPresented: $lifecycle.isShowingGoneAlert) {
       Button("OK") { dismiss() }
     }
     .scrollDismissesKeyboard(.interactively)
@@ -776,7 +775,7 @@ struct LobbyView: View {
 
   @MainActor
   private func refreshLobbyActivityStatus() async {
-    guard !isLobbyGone else { return }
+    guard lifecycle.asksForStatus else { return }
     do {
       let meta = try await backendCoordinator.refreshLobbyMeta(lobbyID: lobbyID)
       lobbyCreatorID = meta.createdBy
@@ -811,10 +810,9 @@ struct LobbyView: View {
   // the hub when the message is confirmed.
   @MainActor
   private func handleLobbyGone() {
-    // While this phone is deleting or leaving the lobby itself, that action
-    // closes the screen.
-    guard !isLobbyGone, !isLifecycleActionLoading else { return }
-    isLobbyGone = true
+    // Once only, and not while this phone is deleting or leaving the lobby
+    // itself (LobbyLifecycle). The alert is shown from here on.
+    guard lifecycle.lobbyIsGone() else { return }
     isLobbyActive = false
     // Only when the Lock Screen buttons belong to this lobby, not to another one.
     liveActivityService.endContext(ofLobby: lobbyID)
@@ -822,7 +820,6 @@ struct LobbyView: View {
     endLocationSharing()
     drinkCorrection.close()
     focusedDrinkInput = nil
-    isShowingLobbyGoneAlert = true
   }
 
   // The parsing of system-event rows lives in LobbySystemEvent.
@@ -1262,13 +1259,13 @@ struct LobbyView: View {
   @MainActor
   // Allows only the creator to manually close the lobby.
   private func closeLobby() async {
-    guard currentUserIsCreator else {
-      statusMessage = "Only the lobby creator can close the lobby."
+    if let refusal = LobbyLifecycle.closeRefusal(isCreator: currentUserIsCreator) {
+      statusMessage = refusal
       return
     }
 
-    isLifecycleActionLoading = true
-    defer { isLifecycleActionLoading = false }
+    lifecycle.beginAction()
+    defer { lifecycle.finishAction() }
 
     do {
       try await backendCoordinator.closeLobby(lobbyID: lobbyID, closingBy: currentUserNickname)
@@ -1323,8 +1320,8 @@ struct LobbyView: View {
   @MainActor
   // Removes the current member and their lobby-specific data, then exits the lobby view.
   private func leaveLobby() async {
-    isLifecycleActionLoading = true
-    defer { isLifecycleActionLoading = false }
+    lifecycle.beginAction()
+    defer { lifecycle.finishAction() }
 
     // Stop writing positions before the first row is deleted. An upload is
     // an upsert: arriving after the delete it would put this member's
@@ -1350,8 +1347,8 @@ struct LobbyView: View {
   private func deleteLobbyWithTwoStepConfirmation() async {
     guard isConfirmingTap(on: .deleteLobby) else { return }
 
-    isLifecycleActionLoading = true
-    defer { isLifecycleActionLoading = false }
+    lifecycle.beginAction()
+    defer { lifecycle.finishAction() }
 
     do {
       try await backendCoordinator.deleteLobby(lobbyID: lobbyID)
