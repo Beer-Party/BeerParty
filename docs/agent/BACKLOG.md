@@ -1208,6 +1208,26 @@ applied on 2026-11-26.
   2026-12-10 because #130 deletes the lines right above the first and
   reworks the screen around the second. No behaviour changes. Found
   2026-12-10.
+- [ ] **Q23: eleven checks for iOS 16.2 and iOS 17 that can never
+  fail.** The app, the widget and both test targets are built for iOS
+  26.2 and later (`IPHONEOS_DEPLOYMENT_TARGET`, four times in the
+  project file). The code still asks: `if #available(iOS 16.2, *)`
+  twice and `@available(iOS 16.2, *)` twice in
+  `LobbyLiveActivityService`, once more on
+  `LobbyQuickAddActivityAttributes` (`LockScreenQuickAdd.swift`),
+  `@available(iOS 17.0, *)` on the four intent types in the widget's
+  `AppIntent.swift`, and `if #available(iOS 17.0, *)` in
+  `motionVoteButton` and `quickButton` of
+  `BeerPartyWidgetLiveActivity`. The last two each have an `else`
+  that draws the button as plain text nobody can tap; no phone that
+  can install the app ever takes it, so it is a dozen lines that
+  are never run, never tried, and have to be kept in step by hand
+  (the fallback of `quickButton` already has other colours than the
+  real button). Fix: remove the checks and the two `else` branches;
+  nothing a user sees changes, the build is the check. U6
+  (`needs-owner`) asks whether older phones should be let in: if the
+  owners choose a version below iOS 17, this item goes; from 17 up it
+  stands as written. Found 2026-12-22.
 - [x] **Q15 (done 2026-12-16; after the palette pull requests #148 and #150 are merged):
   two colours in the theme that nothing uses.** Issue #147 gave the app
   one palette: aqua as the only accent, coral for words of warning.
@@ -1419,6 +1439,46 @@ applied on 2026-11-26.
   future, never before the lobby was made) can be a small tested function.
   Found 2026-11-26. Done 2026-11-29 (`DrinkTime`); the form says that a
   drink placed 15 minutes back or more cannot be corrected afterwards.
+- [ ] **U24: from the ninth member on, two lines of the graph have
+  the same colour.** `BACGraphSection` colours the lines with
+  `chartForegroundStyleScale(range: AeroTheme.chartPalette)`, and the
+  palette has eight colours. Swift Charts starts again at the first
+  colour when there are more lines than colours, so in a lobby of
+  nine the ninth member's line is aqua like the first one's, in a
+  lobby of twelve four pairs look alike. Nothing limits the size of a
+  lobby. The name at the end of each line still tells them apart, but
+  where two lines of one colour cross, which goes on as which cannot
+  be seen, and the names sit on top of each other when the values are
+  close. B8 made sure that two members never share a line; this is
+  the same confusion by colour. Fix: keep the eight colours and give
+  the second round another stroke (dashed), the third a dotted one:
+  a small tested function "colour and dash for the nth line", with
+  the lines ordered by user id so that every phone draws the same
+  member in the same way, and `lineStyle` set from it in the
+  `LineMark`. The point and the name at the end of the line keep the
+  colour. Not seen on a phone (it needs nine accounts); it follows
+  from how Swift Charts documents a scale whose range is shorter than
+  its domain. Found 2026-12-22.
+- [ ] **U25: the two small buttons in the Dynamic Island most likely
+  do nothing but open the app.** On phones with a Dynamic Island the
+  Live Activity shows, while the phone is in use, a beer on the left
+  and a drop of water on the right (`compactLeading` and
+  `compactTrailing` in `BeerPartyWidgetLiveActivity`), each written
+  as a `Button(intent: QuickAddDrinkIntent(...))` like the buttons on
+  the Lock Screen. As far as Apple's documentation says, iOS runs
+  such buttons on the Lock Screen and in the expanded island only: a
+  tap on the compact island opens the app, whatever was tapped, and
+  a long press expands it. So a user who taps the beer expects a beer
+  to be added, lands in the app instead, and no drink is logged; or,
+  if iOS does run them there, a touch as small as a fingertip on the
+  status bar adds a drink with no word that it did. Either way an
+  owner should try it once on such a phone. Fix, if the tap opens
+  the app: draw the two sides as plain pictures and not as buttons
+  (the mug on the left as in `minimal`; on the right a sign that a
+  motion is open for voting when `shouldShowMotionVote` is true, and
+  nothing otherwise), so that nothing looks like a button that is
+  not one. The expanded island keeps its buttons. View code only; the
+  check is a phone with a Dynamic Island. Found 2026-12-22.
 - [ ] **U14 `needs-owner`: the four confirmations are asked again at every
   sign-in.** `LoginView` keeps "I am at least 18" and the three promises
   only in memory (`@State`). After "Sign Out", after the session has ended
