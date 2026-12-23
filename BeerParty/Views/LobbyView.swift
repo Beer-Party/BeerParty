@@ -51,10 +51,9 @@ struct LobbyView: View {
   @State private var lastCustomPreset: QuickAddDrinkPreset?
   @State private var isQuickAddWidgetEnabled = false
   @State private var shouldUseManualDrinkAsWidgetCustom = true
-  @State private var isSendingMadeItHome = false
-  /// True once the current user has sent "Made it home" in this lobby: found
-  /// among the lobby's rows when the screen loads, or sent a moment ago.
-  @State private var hasSentMadeItHome = false
+  // This member's "Made it home": said already, or on its way right now.
+  @State private var madeItHome = MadeItHomeSend()
+  private var hasSentMadeItHome: Bool { madeItHome.hasSent }
   // The form for a new motion: destination, minutes, "is being sent".
   @State private var motionProposal = MotionProposal()
   // The motions as last read, "is being read again" and the vote on its way.
@@ -190,7 +189,7 @@ struct LobbyView: View {
             isLobbyActive: isLobbyActive,
             hasNickname: currentUserNickname != nil,
             hasSentMadeItHome: hasSentMadeItHome,
-            isSendingMadeItHome: isSendingMadeItHome,
+            isSendingMadeItHome: madeItHome.isSending,
             canSendMadeItHome: canSendMadeItHome,
             isLifecycleActionLoading: isLifecycleActionLoading,
             isCloseArmed: confirmation.isArmed(.closingTime),
@@ -549,14 +548,14 @@ struct LobbyView: View {
       statusMessage = "Could not determine your nickname."
       return
     }
-    guard !hasSentMadeItHome, !isSendingMadeItHome else { return }
+    guard madeItHome.maySend else { return }
     guard MadeItHomeWindow.canSend(isLobbyActive: isLobbyActive, closedAt: lobbyClosedAt, now: Date()) else {
       statusMessage = MadeItHomeWindow.closedMessage
       return
     }
 
-    isSendingMadeItHome = true
-    defer { isSendingMadeItHome = false }
+    guard madeItHome.begin() else { return }
+    defer { madeItHome.finish() }
 
     do {
       try await backendCoordinator.sendMadeItHome(
@@ -564,7 +563,7 @@ struct LobbyView: View {
         nickname: currentUserNickname,
         closedAt: lobbyClosedAt
       )
-      hasSentMadeItHome = true
+      madeItHome.sent()
       // Friends want to know that someone arrived, not where they live: stop
       // uploading the position and remove the stored one.
       let endsSharing = locationSharing.madeItHome()
@@ -595,10 +594,10 @@ struct LobbyView: View {
       isLobbyActive = meta.isActive
       lobbyCreatorID = meta.createdBy
       currentUserID = payload.currentUserID
-      // Never back to false here: a reload that started before a send finished
-      // does not have the new row yet.
-      hasSentMadeItHome = hasSentMadeItHome
-        || MadeItHomeOnce.hasSent(in: payload.drinks, userID: payload.currentUserID)
+      // Never back to "not said" here (MadeItHomeSend).
+      madeItHome.loaded(
+        found: MadeItHomeOnce.hasSent(in: payload.drinks, userID: payload.currentUserID)
+      )
       if let authContext = try? await backendCoordinator.currentSessionAuthContext() {
         lockScreenAccessToken = authContext.accessToken
       }
