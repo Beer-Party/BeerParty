@@ -86,4 +86,55 @@ final class LobbyPollingTests: XCTestCase {
     XCTAssertTrue(polls(closedAt: nil, openMotion: true, hoursLater: 0))
     XCTAssertFalse(polls(closedAt: closedAt, openMotion: false, hoursLater: 24 * 7))
   }
+
+  // MARK: behind the lock screen (Q19)
+
+  private func allowed(inBackground: Bool, quickAdd: Bool) -> Set<LobbyPolling.Refresh> {
+    Set(LobbyPolling.Refresh.allCases.filter {
+      LobbyPolling.mayRun($0, isInBackground: inBackground, isQuickAddOn: quickAdd)
+    })
+  }
+
+  func testInTheForegroundEveryRefreshRuns() {
+    let all = Set(LobbyPolling.Refresh.allCases)
+    XCTAssertEqual(allowed(inBackground: false, quickAdd: false), all)
+    XCTAssertEqual(allowed(inBackground: false, quickAdd: true), all)
+  }
+
+  // The lobby closing ends the sharing; the own position is what the
+  // background is kept running for.
+  func testInTheBackgroundOnlyTheStatusAndTheOwnPositionRun() {
+    XCTAssertEqual(allowed(inBackground: true, quickAdd: false), [.lobbyStatus, .ownPosition])
+  }
+
+  // The Lock Screen buttons show "Aye" and "Neigh" for an open motion.
+  func testWithQuickAddOnTheMotionsAreReadInTheBackgroundToo() {
+    XCTAssertEqual(allowed(inBackground: true, quickAdd: true), [.lobbyStatus, .ownPosition, .motions])
+  }
+
+  func testWhatWasLeftOutIsCaughtUpOnce() {
+    XCTAssertEqual(
+      LobbyPolling.catchUp(wasQuickAddOn: false),
+      [.motions, .newDrinks, .memberPositions, .allDrinks, .roster, .ownBAC]
+    )
+  }
+
+  // The motions were read all along.
+  func testWithQuickAddOnTheMotionsAreNotCaughtUp() {
+    XCTAssertEqual(
+      LobbyPolling.catchUp(wasQuickAddOn: true),
+      [.newDrinks, .memberPositions, .allDrinks, .roster, .ownBAC]
+    )
+  }
+
+  // Nothing that ran in the background is asked for again, and everything
+  // that did not run is, except the member ids (the roster has them).
+  func testCatchUpAndBackgroundTogetherCoverEverything() {
+    for quickAdd in [false, true] {
+      let ran = allowed(inBackground: true, quickAdd: quickAdd)
+      let caughtUp = Set(LobbyPolling.catchUp(wasQuickAddOn: quickAdd))
+      XCTAssertTrue(ran.isDisjoint(with: caughtUp))
+      XCTAssertEqual(ran.union(caughtUp).union([.memberIDs]), Set(LobbyPolling.Refresh.allCases))
+    }
+  }
 }

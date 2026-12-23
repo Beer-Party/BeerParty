@@ -69,6 +69,13 @@ struct LobbyView: View {
   // "Made it home", "lobby closed" and "motion due" as read so far, from the
   // prefixed rows in `drinks` and from `lobby_events` (see LobbyEventFeed).
   @State private var systemNotices: [LobbyNotice] = []
+  // Kept as state, not read from `scenePhase` where it is needed: the
+  // location callback and the timers' tasks run long after the view value
+  // they were made with, and state is the same for all of them (Q19).
+  @State private var isInBackground = false
+  // True once something was left out because the app was in the
+  // background; the next time the app is active it is read once.
+  @State private var leftOutRefreshInBackground = false
   @FocusState private var focusedDrinkInput: DrinkInputField?
 
   private let liveTimer = Timer.publish(every: 30, on: .main, in: .common).autoconnect()
@@ -312,23 +319,31 @@ struct LobbyView: View {
         hasMotionOpenForVoting: activeMotion != nil,
         now: latest
       )
+      // Behind the lock screen only what the background needs (Q19).
+      let asksMembers = mayRunOnTimer(.memberIDs)
+      let asksMotions = mayRunOnTimer(.motions)
+      let asksNewDrinks = mayRunOnTimer(.newDrinks)
       Task {
         if pollsStatusAndMotions {
           await refreshLobbyActivityStatus()
         }
-        await refreshMembersIfNeeded()
-        if pollsStatusAndMotions {
+        if asksMembers {
+          await refreshMembersIfNeeded()
+        }
+        if pollsStatusAndMotions, asksMotions {
           await refreshMotionsIfNeeded()
         }
         if shouldContinueLiveUpdates {
-          await refreshNewDrinksIfNeeded()
+          if asksNewDrinks {
+            await refreshNewDrinksIfNeeded()
+          }
         } else {
           locationTrackingService.stopTracking()
         }
       }
     }
     .onReceive(bacSyncTimer) { latest in
-      guard shouldContinueLiveUpdates else { return }
+      guard shouldContinueLiveUpdates, mayRunOnTimer(.ownBAC) else { return }
       Task { await syncCurrentUserBACIfNeeded(at: latest) }
     }
     .onReceive(locationRefreshTimer) { _ in
@@ -340,16 +355,32 @@ struct LobbyView: View {
         // Tries the clearing of the stored position again if it failed.
         endLocationSharing()
       }
+      let asksMemberPositions = mayRunOnTimer(.memberPositions)
       Task {
         await resendOwnLocationIfDue()
-        await refreshMemberLocations()
+        if asksMemberPositions {
+          await refreshMemberLocations()
+        }
       }
     }
     .onReceive(drinkReloadTimer) { _ in
+      let asksAllDrinks = mayRunOnTimer(.allDrinks)
+      let asksRoster = mayRunOnTimer(.roster)
       Task {
-        await reloadAllDrinksIfNeeded()
-        await reloadRosterIfChanged()
+        if asksAllDrinks {
+          await reloadAllDrinksIfNeeded()
+        }
+        if asksRoster {
+          await reloadRosterIfChanged()
+        }
       }
+    }
+    .onChange(of: scenePhase) { _, phase in
+      isInBackground = phase == .background
+      guard phase == .active, leftOutRefreshInBackground else { return }
+      leftOutRefreshInBackground = false
+      now = Date()
+      Task { await catchUpAfterBackground() }
     }
     .onChange(of: members.map(\.userId)) { _, ids in
       if let selectedBuddyID, !ids.contains(selectedBuddyID) {
@@ -390,6 +421,55 @@ struct LobbyView: View {
 
   private var shouldContinueLiveUpdates: Bool {
     LobbyPolling.liveUpdatesContinue(isLobbyActive: isLobbyActive, closedAt: lobbyClosedAt, now: Date())
+  }
+
+  // Whether a timer tick may ask for this now. In the foreground always; in
+  // the background only what LobbyPolling.mayRun allows, and what was left
+  // out is read once when the app is active again.
+  private func mayRunOnTimer(_ refresh: LobbyPolling.Refresh) -> Bool {
+    let mayRun = LobbyPolling.mayRun(
+      refresh,
+      isInBackground: isInBackground,
+      isQuickAddOn: isQuickAddWidgetEnabled
+    )
+    if !mayRun {
+      leftOutRefreshInBackground = true
+    }
+    return mayRun
+  }
+
+  // One round of what the timers left out while the app was in the background.
+  @MainActor
+  private func catchUpAfterBackground() async {
+    for refresh in LobbyPolling.catchUp(wasQuickAddOn: isQuickAddWidgetEnabled) {
+      switch refresh {
+      case .motions:
+        let pollsMotions = LobbyPolling.shouldPollStatusAndMotions(
+          isLobbyActive: isLobbyActive,
+          closedAt: lobbyClosedAt,
+          hasMotionOpenForVoting: activeMotion != nil,
+          now: Date()
+        )
+        if pollsMotions {
+          await refreshMotionsIfNeeded()
+        }
+      case .newDrinks:
+        await refreshNewDrinksIfNeeded()
+      case .memberPositions:
+        if shouldContinueLiveUpdates {
+          await refreshMemberLocations()
+        }
+      case .allDrinks:
+        await reloadAllDrinksIfNeeded()
+      case .roster:
+        await reloadRosterIfChanged()
+      case .ownBAC:
+        await syncCurrentUserBACIfNeeded(at: Date())
+      case .lobbyStatus, .ownPosition, .memberIDs:
+        // Never left out, or covered by the roster.
+        break
+      }
+    }
   }
 
   // Also after "Closing Time", for as long as the other phones still listen.
@@ -1071,7 +1151,10 @@ struct LobbyView: View {
         timestamp: uploadedAt
       )
       locationSharing.uploaded(at: uploadedAt)
-      await refreshMemberLocations()
+      // The map is not drawn in the background (Q19).
+      if mayRunOnTimer(.memberPositions) {
+        await refreshMemberLocations()
+      }
     } catch {
       if origin.reportsFailure {
         statusMessage = UserFacingError.message(couldNot: "share your location", error: error)
