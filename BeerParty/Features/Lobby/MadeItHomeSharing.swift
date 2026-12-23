@@ -17,7 +17,7 @@ enum MadeItHomeSharing {
 
   /// The line for the sender. The other phones show the first sentence only.
   static func confirmation(nickname: String, endedSharing: Bool) -> String {
-    let arrived = "\(nickname) is safely at the fortress of dreams."
+    let arrived = LobbyAnnouncement.madeItHome(nickname: nickname).message
     return endedSharing ? "\(arrived) Your location is no longer shared." : arrived
   }
 

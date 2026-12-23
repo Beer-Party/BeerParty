@@ -740,18 +740,12 @@ struct LobbyView: View {
       nickname: { userID in members.first { $0.userId == userID }?.nickname },
       motionTarget: { motionID in motionList.targetText(of: motionID) }
     )
-    switch announcement {
-    case .lobbyClosed(let closedAt)?:
+    guard let announcement else { return }
+    if case .lobbyClosed(let closedAt) = announcement {
       lobbyClosedAt = closedAt
       isLobbyActive = false
-      statusMessage = "Lobby closed. Live BAC and location updates end in 5 hours."
-    case .motionDue(let target)?:
-      statusMessage = "Motion time: Head towards \(target)."
-    case .madeItHome(let nickname)?:
-      statusMessage = "\(nickname) is safely at the fortress of dreams."
-    case nil:
-      break
     }
+    statusMessage = announcement.message
   }
 
   private var isDrinkMutationInFlight: Bool {
@@ -942,7 +936,7 @@ struct LobbyView: View {
         targetText: motion.targetText
       )) ?? false
       if didNotify {
-        statusMessage = "Motion time: Head towards \(motion.targetText)."
+        statusMessage = LobbyAnnouncement.motionDue(target: motion.targetText).message
       }
     }
   }
