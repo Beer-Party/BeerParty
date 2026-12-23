@@ -10,6 +10,24 @@ Files in `supabase/migrations/` that are merged but not yet run against the live
 project. The agent never applies them. Owner: run the file in the Supabase SQL
 editor, then tick the line.
 
+**Where this stands on 2026-12-23** (the database was read, names of rules,
+functions, columns and indexes only): all twelve unticked files below are
+merged and on `main`, and none of them has been applied. "Waiting once its
+pull request is merged" in the lines below is out of date; each of them
+waits for an owner only. S4, S11 step 1b, B5 step 4, B29, Q8 step 2, U19's
+app step and Q12 cannot go on until they are run.
+**Order:** running the twelve in the order of their file names (oldest
+first) fits every "run this before that" in the lines below and in the
+files' own headers, and each file says it is safe to run more than once.
+Two things beside that: hold `20261130110000_motion_results_by_database_only.sql`
+back until every phone in use has an app version from 2026-11-29 or later,
+and after `20261206110000_close_run_out_lobbies.sql` run the
+`cron.schedule` lines at its end once.
+`20261206100000_fix_lobby_events_insert_rule.sql` says "run this one first"
+because it is the most pressing (until then `lobby_events` takes no rows at
+all), not because another file needs it: it can be run first or in its
+place in the order. If only one file is run today, take that one.
+
 - [ ] `20261206100000_fix_lobby_events_insert_rule.sql` (B5 step 3c).
   Waiting once its pull request is merged. Run this one first: until it
   is applied the database refuses every new row in `lobby_events`.
@@ -1135,6 +1153,33 @@ applied on 2026-11-26.
   about it in `README.md` (line 73) to point at `supabase/schema.sql`, and
   leave the mentions in the logs as they are. Found 2026-11-30. Done
   2026-12-05.
+- [ ] **Q24: nobody can see at a glance which migration files have been
+  run.** The files are run by hand in the SQL editor, so Supabase's own
+  list of migrations knows nothing about them; the only record is the
+  ticks in section 0, which an owner sets by hand. The agent has twice
+  (2026-12-18, 2026-12-23) worked out the state by reading the database's
+  catalogue rule by rule, and an owner who wants to know has no way but
+  to do the same. Twelve files are waiting, and seven backlog items wait
+  for them. Fix: one read-only file, `supabase/checks/which_migrations_are_applied.sql`,
+  that an owner pastes into the SQL editor and that answers with one line
+  per file in `supabase/migrations/`: the file's name and "applied" or
+  "not applied". Each answer comes from the catalogue alone (no rows of
+  any table are read): for example `drinks.created_at` exists
+  (`20261216110000`), the rule `drinks_delete_own_recent` exists
+  (`20261129110000`), `join_lobby(text, text)` exists (`20261127120000`),
+  `lobbies_invite_code_key` is gone (`20261215110000`), `drinks` is in the
+  publication `supabase_realtime` (`20261208110000`), `anon` holds no
+  right on `drinks` (`20261204110000`). For a file whose later version
+  differs from an earlier one (`20261127120000`, changed 2026-12-15) the
+  check asks for what only the later version has. The file changes
+  nothing and can be run as often as wanted; say so in its first lines.
+  Add one line about it to the README's "Migrations" paragraph and to
+  the head of section 0, and from then on every pull request that adds a
+  migration file adds its line to the check. Verify by building a local
+  database from `supabase/schema.sql`, running the check (the four files
+  applied on 2026-11-26 say "applied", the rest "not applied"), then
+  applying the files one by one and running it again after each. Found
+  2026-12-23.
 - [ ] **Q12 (after S11 step 2): the database has several rules that say
   the same thing twice.** Rules on a table are joined with "or", so a
   second, looser rule next to a strict one quietly wins; that is how
