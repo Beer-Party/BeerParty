@@ -1296,7 +1296,7 @@ applied on 2026-11-26.
   2026-12-10 because #130 deletes the lines right above the first and
   reworks the screen around the second. No behaviour changes. Found
   2026-12-10.
-- [ ] **Q23: eleven checks for iOS 16.2 and iOS 17 that can never
+- [x] **Q23 (done 2026-12-24): eleven checks for iOS 16.2 and iOS 17 that can never
   fail.** The app, the widget and both test targets are built for iOS
   26.2 and later (`IPHONEOS_DEPLOYMENT_TARGET`, four times in the
   project file). The code still asks: `if #available(iOS 16.2, *)`

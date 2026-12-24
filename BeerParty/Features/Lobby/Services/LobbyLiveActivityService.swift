@@ -81,9 +81,7 @@ struct LobbyLiveActivityService {
     }
 
     #if canImport(ActivityKit)
-    if #available(iOS 16.2, *) {
-      Task { await upsertActivity(with: context, contextChanged: contextChanged) }
-    }
+    Task { await upsertActivity(with: context, contextChanged: contextChanged) }
     #endif
   }
 
@@ -102,18 +100,15 @@ struct LobbyLiveActivityService {
     LobbyQuickAddStore.removeContext(from: UserDefaults(suiteName: LobbyQuickAddStore.appGroupID))
 
     #if canImport(ActivityKit)
-    if #available(iOS 16.2, *) {
-      Task {
-        for activity in Activity<LobbyQuickAddActivityAttributes>.activities {
-          await activity.end(nil, dismissalPolicy: .immediate)
-        }
+    Task {
+      for activity in Activity<LobbyQuickAddActivityAttributes>.activities {
+        await activity.end(nil, dismissalPolicy: .immediate)
       }
     }
     #endif
   }
 
   #if canImport(ActivityKit)
-  @available(iOS 16.2, *)
   private func upsertActivity(with context: LobbyQuickAddContext, contextChanged: Bool) async {
     let attributes = LobbyQuickAddActivityAttributes(
       lobbyID: context.lobbyID.uuidString,
@@ -171,7 +166,6 @@ struct LobbyLiveActivityService {
     )
   }
 
-  @available(iOS 16.2, *)
   private func listedState(of state: ActivityState) -> QuickAddActivityPlan.ListedState {
     switch state {
     case .ended:

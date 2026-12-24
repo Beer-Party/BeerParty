@@ -128,22 +128,16 @@ struct BeerPartyWidgetLiveActivity: Widget {
 
   @ViewBuilder
   private func motionVoteButton(_ title: String, _ choice: MotionVoteIntentChoice) -> some View {
-    if #available(iOS 17.0, *) {
-      Button(intent: CastMotionVoteIntent(vote: choice)) {
-        Text(title)
-          .font(.system(.caption, design: .rounded).weight(.semibold))
-          .foregroundStyle(.white)
-          .lineLimit(1)
-          .padding(.horizontal, 12)
-          .frame(height: 34)
-          .background(voteButtonFill(for: choice), in: Capsule())
-      }
-      .buttonStyle(.plain)
-    } else {
+    Button(intent: CastMotionVoteIntent(vote: choice)) {
       Text(title)
-        .font(.caption.weight(.semibold))
+        .font(.system(.caption, design: .rounded).weight(.semibold))
+        .foregroundStyle(.white)
         .lineLimit(1)
+        .padding(.horizontal, 12)
+        .frame(height: 34)
+        .background(voteButtonFill(for: choice), in: Capsule())
     }
+    .buttonStyle(.plain)
   }
 
   /// "Aye" is the glossy main button of the app, "Neigh" a pane of glass.
@@ -167,38 +161,28 @@ struct BeerPartyWidgetLiveActivity: Widget {
   /// - Parameter label: what VoiceOver reads instead of the emoji's name.
   @ViewBuilder
   private func quickButton(_ title: String, _ choice: QuickAddChoice, label: String) -> some View {
-    if #available(iOS 17.0, *) {
-      Button(intent: QuickAddDrinkIntent(preset: choice)) {
-        Text(title)
-          .font(title.count > 2 ? .caption.weight(.semibold) : .title3.weight(.semibold))
-          .lineLimit(1)
-          .minimumScaleFactor(0.7)
-          .foregroundStyle(.white)
-          .frame(minWidth: 52, minHeight: 52)
-          .background(Color.white.opacity(0.14), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-          .overlay(
-            // The gloss: light on the upper half of the glass. No outline,
-            // as in the app.
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-              .fill(
-                LinearGradient(
-                  colors: [.white.opacity(0.24), .white.opacity(0.03), .clear],
-                  startPoint: .top,
-                  endPoint: .center
-                )
-              )
-          )
-      }
-      .buttonStyle(.plain)
-      .accessibilityLabel(label)
-    } else {
+    Button(intent: QuickAddDrinkIntent(preset: choice)) {
       Text(title)
         .font(title.count > 2 ? .caption.weight(.semibold) : .title3.weight(.semibold))
         .lineLimit(1)
         .minimumScaleFactor(0.7)
+        .foregroundStyle(.white)
         .frame(minWidth: 52, minHeight: 52)
-        .background(Color.white.opacity(0.18), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .accessibilityLabel(label)
+        .background(Color.white.opacity(0.14), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(
+          // The gloss: light on the upper half of the glass. No outline,
+          // as in the app.
+          RoundedRectangle(cornerRadius: 14, style: .continuous)
+            .fill(
+              LinearGradient(
+                colors: [.white.opacity(0.24), .white.opacity(0.03), .clear],
+                startPoint: .top,
+                endPoint: .center
+              )
+            )
+        )
     }
+    .buttonStyle(.plain)
+    .accessibilityLabel(label)
   }
 }
