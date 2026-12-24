@@ -389,7 +389,7 @@ applied on 2026-11-26.
   (readable after the first unlock, so the buttons work on a locked
   phone) and leaves the rest of the context where it is. Found
   2026-12-18.
-- [ ] **S20: an invite code is a short word the host makes up, and
+- [ ] **S20 (step 1 done 2026-12-24): an invite code is a short word the host makes up, and
   codes can be tried without limit.** "Make Lobby" takes any code of
   four characters or more (`MakeLobbyView.canSubmit`), typed by the
   host, so open lobbies are called "beer", "party" or "1234". Joining
@@ -413,6 +413,8 @@ applied on 2026-11-26.
   Step 3 (after B5 step 4, when `lobby_events` is the only place for
   events): a "joined" event, so that the banner says "... joined the
   lobby." on the other phones. Found 2026-12-20.
+  Step 1 done 2026-12-24: `InviteCodeSuggestion`; "Make Lobby" opens
+  with a drawn code. Steps 2 and 3 are open.
 
 ## 2. Bugs
 
