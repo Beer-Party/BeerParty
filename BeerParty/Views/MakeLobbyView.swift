@@ -13,7 +13,8 @@ struct MakeLobbyView: View {
   @Environment(\.dismiss) private var dismiss
 
   @State private var lobbyName: String = ""
-  @State private var inviteCode: String = ""
+  // Starts with a code nobody can guess (S20); the host may type their own.
+  @State private var inviteCode: String = InviteCodeSuggestion.make()
   @State private var nickname: String = ""
   @State private var message: String = ""
   @State private var isLoading: Bool = false
@@ -44,7 +45,10 @@ struct MakeLobbyView: View {
         } header: {
           Text("New Lobby")
         } footer: {
-          Text("Friends join with the invite code. Use at least 4 characters.")
+          Text(
+            "Friends join with the invite code. A code nobody can guess keeps strangers out. "
+              + "If you type your own, use at least 4 characters."
+          )
         }
         .aeroRows()
 
