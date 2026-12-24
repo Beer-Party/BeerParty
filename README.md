@@ -76,6 +76,10 @@ lobby.
   automatically: an owner runs each new file in the Supabase SQL editor after
   its pull request is merged. `docs/agent/BACKLOG.md` lists the ones still
   waiting.
+  To see which files have been run, paste
+  `supabase/checks/which_migrations_are_applied.sql` into the SQL editor: it
+  answers with one line per file ("applied", "not applied" or "in part") and
+  changes nothing.
 
 ## Tests and CI
 
