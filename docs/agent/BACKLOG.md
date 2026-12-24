@@ -78,6 +78,11 @@ place in the order. If only one file is run today, take that one.
 - [ ] `20261215100000_drinks_insert_open_lobby_and_time.sql` (S17). Waiting
   once its pull request is merged. Nothing changes for users of the current
   app; it can be run before or after the other files in this list.
+- [ ] `20261224110000_position_time_by_database_only.sql` (B46). Merged
+  with its pull request. The database then dates every position itself,
+  whatever time the phone sent. Nothing changes for users whose phone has
+  the right time; it can be run before or after the other files in this
+  list.
 
 `supabase/schema.sql` shows the database as it was after the four files
 applied on 2026-11-26.
@@ -1049,7 +1054,9 @@ applied on 2026-11-26.
   the row that comes back already holds the database's times. Not the
   other way round: without step 1 the trigger would give every motion
   ten minutes of voting again (B17). Found 2026-12-21.
-- [ ] **B46: how old a position is, is decided by the clock of the
+- [ ] **B46 `needs-owner` (fix written 2026-12-24 as
+  `20261224110000_position_time_by_database_only.sql`, to apply): how
+  old a position is, is decided by the clock of the
   phone that sent it.** `LobbyView.handleOwnLocationUpdate` sends
   `Date()` as `updated_at` with every position
   (`upsertMemberLocation`), the database stores what it is given (no
