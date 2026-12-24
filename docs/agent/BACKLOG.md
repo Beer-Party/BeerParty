@@ -1159,6 +1159,20 @@ applied on 2026-11-26.
     `@State` properties became one. Quick add was not taken: it would
     rename a property the Q19 pull request of the same day reads. Left:
     quick add, then drinks and the load itself.
+  - [x] Part 24, 2026-12-20: what was last written as this member's BAC
+    moved to `BACUpload`, with unit tests.
+  - [x] Part 25, 2026-12-21: "Made it home" said already or on its way
+    moved to `MadeItHomeSend`, with unit tests.
+  - [x] Part 26, 2026-12-22: what the map draws, and whether it has been
+    moved to the members yet, moved to `MemberMapRows`, with unit tests.
+  - [x] Part 27, 2026-12-23: the banner's sentences for "lobby closed",
+    "motion due" and "made it home" moved to `LobbyAnnouncement.message`,
+    with unit tests.
+  - [x] Part 28, 2026-12-24: the Lock Screen buttons (the two switches,
+    the custom button, the token, why they cannot be shown) moved to
+    `LobbyQuickAddState`, with unit tests; four `@State` properties
+    became one. `LobbyView.swift` is 1,483 lines with 32 `@State`
+    properties. Left: drinks and the load itself.
 - [x] **Q3: fetch member avatars in one query.** `fetchLobbyAnalytics` and
   `fetchMemberLocations` run one `profiles` request per member, the second one every
   20 seconds. Done 2026-11-16.
