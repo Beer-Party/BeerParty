@@ -68,6 +68,11 @@ place in the order. If only one file is run today, take that one.
   open motion of a lobby, should there be two, and then lets the database
   refuse a second one; it can be run before or after the other files in
   this list.
+- [ ] `20261224100000_motion_times_by_database_only.sql` (B45 step 1).
+  Merged with its pull request. The database then sets the three times of
+  a new motion itself, whatever the phone sent. Nothing changes for users
+  whose phone has the right time; it can be run before or after the other
+  files in this list.
 - [ ] `20261204110000_no_rights_for_signed_out_clients.sql` (S12). Waiting
   once its pull request is merged. Nothing changes for users; it can be run
   before or after the other files in this list.
@@ -1017,7 +1022,9 @@ applied on 2026-11-26.
   gets coarse positions then has no pin instead of a wrong one; say so
   in the pull request, and keep the limits as named constants the
   owners can change. Found 2026-12-16.
-- [ ] **B45: the times of a motion come from the proposer's phone
+- [ ] **B45 `needs-owner` (step 1 written 2026-12-24 as
+  `20261224100000_motion_times_by_database_only.sql`, to apply; step 2
+  after that): the times of a motion come from the proposer's phone
   clock.** `LobbyBackendService.createMotion` works out `target_at` and
   `voting_closes_at` from `Date()` on the phone and sends them; only
   `created_at` is the database's (`now()`). The trigger
