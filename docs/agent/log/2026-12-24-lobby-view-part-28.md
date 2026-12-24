@@ -40,3 +40,13 @@
   added together with part 28. Q2 stays open.
 - Next for Q2: drinks (adding, the cursor, the two-minute reload),
   then the load itself.
+- CI did not run for this pull request, so it is a draft. The job
+  waited for a macOS runner three times (11:12, 11:35 and 11:51 UTC,
+  15 minutes each) and GitHub cancelled it each time: "The job was not
+  acquired by Runner of type hosted even after multiple attempts", with
+  GitHub's own notice of capacity constraints on macOS arm64 runners.
+  No step ran; this is not a failure of the code, but the code has not
+  been built either. The four other pull requests of this run got a
+  runner between 11:07 and 11:25 UTC and are green. What is needed:
+  "Re-run jobs" on the pull request's check (or the next run of the
+  agent does it), and "Ready for review" once it is green.
