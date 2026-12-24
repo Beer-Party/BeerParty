@@ -1171,7 +1171,7 @@ applied on 2026-11-26.
   - [x] Part 28, 2026-12-24: the Lock Screen buttons (the two switches,
     the custom button, the token, why they cannot be shown) moved to
     `LobbyQuickAddState`, with unit tests; four `@State` properties
-    became one. `LobbyView.swift` is 1,483 lines with 35 `@State`
+    became one. `LobbyView.swift` is 1,483 lines with 34 `@State`
     properties. Left: drinks and the load itself.
 - [x] **Q3: fetch member avatars in one query.** `fetchLobbyAnalytics` and
   `fetchMemberLocations` run one `profiles` request per member, the second one every
