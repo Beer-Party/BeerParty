@@ -9,6 +9,10 @@ decision or an action only an owner can take.
 Files in `supabase/migrations/` that are merged but not yet run against the live
 project. The agent never applies them. Owner: run the file in the Supabase SQL
 editor, then tick the line.
+To see which files have been run, paste
+`supabase/checks/which_migrations_are_applied.sql` into the SQL editor; it
+changes nothing (Q24). A pull request that adds a migration file adds its
+line to that check.
 
 **Where this stands on 2026-12-23** (the database was read, names of rules,
 functions, columns and indexes only): all twelve unticked files below are
@@ -1241,7 +1245,7 @@ applied on 2026-11-26.
   about it in `README.md` (line 73) to point at `supabase/schema.sql`, and
   leave the mentions in the logs as they are. Found 2026-11-30. Done
   2026-12-05.
-- [ ] **Q24: nobody can see at a glance which migration files have been
+- [x] **Q24 (done 2026-12-24): nobody can see at a glance which migration files have been
   run.** The files are run by hand in the SQL editor, so Supabase's own
   list of migrations knows nothing about them; the only record is the
   ticks in section 0, which an owner sets by hand. The agent has twice
