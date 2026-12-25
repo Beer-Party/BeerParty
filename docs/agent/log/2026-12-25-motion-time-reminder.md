@@ -48,7 +48,7 @@
   open and says it itself.
 - With B45's file (the database sets the times) nothing here changes;
   the time used is `target_at` as read.
-- Nineteen new tests in `MotionRemindersTests`.
+- Eighteen new tests in `MotionRemindersTests`.
 - Not covered by tests, and not tried: everything iOS does (the
   prompt, the planning, the delivery). CI checks that it builds.
 - Human check on two phones in one lobby (this one matters, nothing of
