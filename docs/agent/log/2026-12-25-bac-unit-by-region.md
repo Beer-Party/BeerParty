@@ -27,7 +27,7 @@
   - Two phones in one lobby can show different units (a visitor from
     the US next to a German phone). Each owner reads their own unit;
     the sign is always shown.
-- Thirteen new tests in `BACUnitTests`; the test of the spoken buddy
+- Twelve new tests in `BACUnitTests`; the test of the spoken buddy
   summary now covers both units.
 - `BACGraphSection.swift` is also changed by today's branch
   `agent/2026-12-25-graph-line-styles` (U24), in other lines; the two
