@@ -1588,7 +1588,7 @@ applied on 2026-11-26.
   future, never before the lobby was made) can be a small tested function.
   Found 2026-11-26. Done 2026-11-29 (`DrinkTime`); the form says that a
   drink placed 15 minutes back or more cannot be corrected afterwards.
-- [ ] **U24: from the ninth member on, two lines of the graph have
+- [x] **U24 (done 2026-12-25): from the ninth member on, two lines of the graph have
   the same colour.** `BACGraphSection` colours the lines with
   `chartForegroundStyleScale(range: AeroTheme.chartPalette)`, and the
   palette has eight colours. Swift Charts starts again at the first
