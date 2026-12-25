@@ -961,7 +961,7 @@ struct LobbyBackendService {
   func fetchLobbyMemberIDs(lobbyID: UUID) async throws -> [UUID] {
     let memberRows: [LobbyMemberRow] = try await supabase
       .from("lobby_members")
-      .select("user_id,nickname")
+      .select("user_id")
       .eq("lobby_id", value: lobbyID)
       .execute()
       .value
@@ -971,18 +971,17 @@ struct LobbyBackendService {
 
   // Throws when the profile cannot be read. A failure is not "sharing off":
   // the caller decides what a missing answer means (`LocationSettingsLoad`).
+  // Asked for as a list, so that "no profile row" is an empty answer and not
+  // an error like a lost connection (`LocationSharingRead`).
   func fetchLocationSharingSettings(userID: UUID) async throws -> LocationSharingSettings {
-    let profile: UserProfile = try await supabase
+    let rows: [LocationSharingRow] = try await supabase
       .from("profiles")
-      .select("id,weight,age,gender,profile_pic_path,share_location_foreground,share_location_background")
+      .select(LocationSharingRead.columns)
       .eq("id", value: userID)
-      .single()
+      .limit(1)
       .execute()
       .value
-    return LocationSharingSettings(
-      shareForeground: profile.shareLocationForeground,
-      shareBackground: profile.shareLocationBackground
-    )
+    return LocationSharingRead.settings(in: rows)
   }
 
   func upsertMemberLocation(
