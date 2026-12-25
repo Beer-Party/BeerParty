@@ -1370,7 +1370,7 @@ applied on 2026-11-26.
   the next roster refresh. `MemberLocationData` stays as it is, so
   `MemberMapSection` and `MemberMapPins` do not change. Found
   2026-12-21.
-- [ ] **Q22: two reads of the lobby screen ask for more than they
+- [x] **Q22 (done 2026-12-25): two reads of the lobby screen ask for more than they
   use.** (1) `LobbyBackendService.fetchLocationSharingSettings` needs
   the two sharing switches and asks for
   `id,weight,age,gender,profile_pic_path,share_location_foreground,share_location_background`,
