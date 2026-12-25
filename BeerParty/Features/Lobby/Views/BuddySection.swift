@@ -51,7 +51,7 @@ struct BuddySection: View {
 
       HStack(alignment: .top, spacing: 10) {
         figure(
-          value: String(format: "%.2f‰", comparison.bacGap),
+          value: BACUnit.current.text(fromPerMille: comparison.bacGap),
           caption: "BAC difference",
           tone: tone
         )
@@ -64,7 +64,7 @@ struct BuddySection: View {
     }
     .padding(.vertical, 6)
     .accessibilityElement(children: .ignore)
-    .accessibilityLabel(comparison.spokenSummary)
+    .accessibilityLabel(comparison.spokenSummary(in: BACUnit.current))
   }
 
   /// One number in a small pane of glass, with its meaning underneath.

@@ -1754,7 +1754,7 @@ applied on 2026-11-26.
   BeerParty, so your position is not shown. Switch it on in the
   Settings app (BeerParty > Location)." Noted in the log of B44,
   2026-12-17. Found 2026-12-18.
-- [ ] **U22: the BAC is shown in per mille only.** The lobby writes
+- [x] **U22 (done 2026-12-25): the BAC is shown in per mille only.** The lobby writes
   "0.80‰" in the Live BAC list (`LiveBACSection`), in the buddy
   comparison (`BuddySection`, `BuddyComparison.headline`), under the
   finger on the graph (`BACGraphSection`) and says "per mille" to

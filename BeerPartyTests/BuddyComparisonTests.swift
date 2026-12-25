@@ -136,8 +136,12 @@ final class BuddyComparisonTests: XCTestCase {
       isAhead: false
     )
     XCTAssertEqual(
-      data.spokenSummary,
+      data.spokenSummary(in: .perMille),
       "You are behind Sam. BAC difference 0.25 per mille. About 1.50 standard beers behind."
+    )
+    XCTAssertEqual(
+      data.spokenSummary(in: .percent),
+      "You are behind Sam. BAC difference 0.025 percent. About 1.50 standard beers behind."
     )
   }
 }
