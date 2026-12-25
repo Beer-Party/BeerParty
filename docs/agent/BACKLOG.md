@@ -1349,7 +1349,7 @@ applied on 2026-11-26.
   embedded) would save the id list as well; check with
   `supabase/schema.sql` that the rules allow it before doing so.
   Found 2026-12-16.
-- [ ] **Q21: every 20 seconds the map asks for the members' names and
+- [x] **Q21 (done 2026-12-25): every 20 seconds the map asks for the members' names and
   photos again.** `LobbyBackendService.fetchMemberLocations` sends
   three requests: `lobby_members` (ids and nicknames), `member_state`
   (the positions) and `profiles` (photo paths). The lobby screen runs

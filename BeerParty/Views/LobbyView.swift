@@ -1191,8 +1191,8 @@ struct LobbyView: View {
   @MainActor
   private func refreshMemberLocations() async {
     do {
-      let rows = try await backendCoordinator.fetchMemberLocations(lobbyID: lobbyID)
-      mapRows.loaded(rows)
+      let positions = try await backendCoordinator.fetchMemberPositions(lobbyID: lobbyID)
+      mapRows.loaded(MemberPositions.rows(positions: positions, members: members))
 
       if mapRows.wantsCentring, frameVisibleMembers() {
         mapRows.centred()

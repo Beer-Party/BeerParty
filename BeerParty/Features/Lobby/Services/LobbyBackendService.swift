@@ -1032,43 +1032,18 @@ struct LobbyBackendService {
     ]
   }
 
-  func fetchMemberLocations(lobbyID: UUID) async throws -> [MemberLocationData] {
-    let memberRows: [LobbyMemberRow] = try await supabase
-      .from("lobby_members")
-      .select("user_id,nickname")
-      .eq("lobby_id", value: lobbyID)
-      .execute()
-      .value
-
-    let stateRows: [MemberStateLocationRow] = try await supabase
+  // The positions stored for a lobby, and nothing else: one request. Names
+  // and photos come from the roster the screen already holds
+  // (`MemberPositions.rows`).
+  func fetchMemberPositions(lobbyID: UUID) async throws -> [MemberPosition] {
+    let stateRows: [MemberPositionRow] = try await supabase
       .from("member_state")
-      .select("user_id,lat,lng,updated_at")
+      .select(MemberPositions.columns)
       .eq("lobby_id", value: lobbyID)
       .execute()
       .value
 
-    let profilePicByUserID = await fetchProfilePicPaths(userIDs: memberRows.map(\.userId))
-
-    let nicknameByUserID = Dictionary(
-      uniqueKeysWithValues: memberRows.map { row in
-        let cleanedNickname = (row.nickname ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        return (row.userId, cleanedNickname.isEmpty ? "Member" : cleanedNickname)
-      }
-    )
-
-    return stateRows.compactMap { row in
-      guard let lat = row.lat, let lng = row.lng else { return nil }
-      guard let updatedAt = parsePostgresTimestamp(row.updatedAt) else { return nil }
-      let nickname = nicknameByUserID[row.userId] ?? "Member"
-      return MemberLocationData(
-        userId: row.userId,
-        nickname: nickname,
-        lat: lat,
-        lng: lng,
-        updatedAt: updatedAt,
-        profilePicPath: profilePicByUserID[row.userId]
-      )
-    }
+    return MemberPositions.positions(in: stateRows)
   }
 
   // Avatar paths for a set of users in one request (it used to be one request per
@@ -1298,20 +1273,6 @@ struct ProfilePhotoRow: Decodable {
       }
     }
     return paths
-  }
-}
-
-private struct MemberStateLocationRow: Decodable {
-  let userId: UUID
-  let lat: Double?
-  let lng: Double?
-  let updatedAt: String
-
-  enum CodingKeys: String, CodingKey {
-    case userId = "user_id"
-    case lat
-    case lng
-    case updatedAt = "updated_at"
   }
 }
 
