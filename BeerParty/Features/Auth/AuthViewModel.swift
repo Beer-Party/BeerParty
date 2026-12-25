@@ -78,6 +78,9 @@ final class AuthViewModel: ObservableObject {
     // The Lock Screen buttons act as this user with a saved access token. End
     // them first, so they are gone even when the sign-out request fails.
     LobbyLiveActivityService().endContext()
+    // "Motion time" notifications planned on this phone belong to the user
+    // who is leaving it.
+    await MotionReminderService().cancelAll()
     do {
       try await supabase.auth.signOut()
     } catch {

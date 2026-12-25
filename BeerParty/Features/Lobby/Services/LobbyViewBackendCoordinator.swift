@@ -146,10 +146,13 @@ struct LobbyViewBackendCoordinator {
 
   func leaveLobby(lobbyID: UUID) async throws {
     try await backendService.leaveLobby(lobbyID: lobbyID)
+    // No longer a member: "Motion time" is not for this phone any more.
+    await MotionReminderService().cancel(lobbyID: lobbyID)
   }
 
   func deleteLobby(lobbyID: UUID) async throws {
     try await backendService.deleteLobby(lobbyID: lobbyID)
+    await MotionReminderService().cancel(lobbyID: lobbyID)
   }
 
   func fetchLocationSharingSettings(userID: UUID) async throws -> LocationSharingSettings {
