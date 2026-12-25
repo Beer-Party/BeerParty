@@ -1472,7 +1472,7 @@ applied on 2026-11-26.
   request changes the functions it would move. No new unit tests are
   needed for a move; the build and the existing tests are the
   check. Found 2026-12-20.
-  - [x] Part 1, 2026-12-25: the three error types and the eleven plain
+  - [x] Part 1, 2026-12-25: the three error types and the ten plain
     values (`LobbyRoster`, `LobbyMemberData`, `LobbyDrink`, `LobbyMotion`
     and the others) moved to `Core/Models/LobbyData.swift`, unchanged.
     `LobbyBackendService.swift` is about 1,260 lines. Left: parts 2 to 5.

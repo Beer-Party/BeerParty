@@ -1,8 +1,8 @@
 # 2026-12-25: Q20 part 1, the lobby's plain types have their own file
 
-- Before: `LobbyBackendService.swift` began with fourteen types that
+- Before: `LobbyBackendService.swift` began with thirteen types that
   send no request: three errors (`LobbyJoinError`, `LobbyLifecycleError`,
-  `DrinkMutationError`) and eleven values (`LobbyAnalyticsPayload`,
+  `DrinkMutationError`) and ten values (`LobbyAnalyticsPayload`,
   `LobbyRoster`, `LobbyMemberData`, `MemberLocationData`,
   `LocationSharingSettings`, `LobbyDrink`, `LobbyBACParamsData`,
   `LobbyMeta`, `LobbyMotionVote`, `LobbyMotion`).
