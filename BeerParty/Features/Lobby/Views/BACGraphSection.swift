@@ -98,11 +98,20 @@ struct BACGraphSection: View {
           }
         }
         .chartYAxis {
-          AxisMarks(position: .leading) { _ in
+          AxisMarks(position: .leading) { value in
             AxisGridLine()
               .foregroundStyle(AeroTheme.chartGrid)
-            AxisValueLabel()
-              .foregroundStyle(AeroTheme.chartLabel)
+            AxisValueLabel {
+              // The scale itself stays in per mille; only the number
+              // written next to a grid line is in the region's unit.
+              if let bac = value.as(Double.self) {
+                Text(
+                  BACUnit.current.value(fromPerMille: bac),
+                  format: .number.precision(.fractionLength(0...3))
+                )
+              }
+            }
+            .foregroundStyle(AeroTheme.chartLabel)
           }
         }
         .chartForegroundStyleScale(range: AeroTheme.chartPalette)
@@ -178,7 +187,7 @@ struct BACGraphSection: View {
             Text("\(inspectedPoint.time, style: .time)")
               .font(.caption)
               .foregroundStyle(.secondary)
-            Text("\(inspectedPoint.bac, specifier: "%.3f")‰")
+            Text(BACUnit.current.preciseText(fromPerMille: inspectedPoint.bac))
               .font(.caption.monospacedDigit())
           }
           .padding(.top, 4)
