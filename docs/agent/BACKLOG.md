@@ -1665,8 +1665,10 @@ applied on 2026-11-26.
   banner still appears after a real tap, and that the refusals of B34
   (Live Activities off, lobby closed) still put the switch back. Found
   2026-12-10.
-- [ ] **U23: "Motion time" only reaches phones that have the lobby
-  open.** When a motion has passed and its time has come, the lobby
+- [x] **U23 (first step done 2026-12-25: a notification planned on the
+  phone; a push from the server for phones that never saw the result
+  stays open and is `needs-owner`): "Motion time" only reaches phones
+  that have the lobby open.** When a motion has passed and its time has come, the lobby
   screen puts "Motion time: Head towards ..." into its banner
   (`resolveAndNotifyMotionsIfNeeded`, `announceNewSystemNotices`). The
   app sends no notification of any kind (`UNUserNotificationCenter` is

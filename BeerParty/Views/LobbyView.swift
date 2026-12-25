@@ -387,6 +387,11 @@ struct LobbyView: View {
       now = Date()
       Task { await catchUpAfterBackground() }
     }
+    .onChange(of: isLobbyActive) { _, isActive in
+      // Closed, or deleted by its host: nobody is sent anywhere any more.
+      guard !isActive else { return }
+      Task { await MotionReminderService().cancel(lobbyID: lobbyID) }
+    }
     .onChange(of: members.map(\.userId)) { _, ids in
       if let selectedBuddyID, !ids.contains(selectedBuddyID) {
         self.selectedBuddyID = nil
@@ -943,6 +948,10 @@ struct LobbyView: View {
         )
         motionProposal.created()
         statusMessage = "Motion opened for voting."
+        // The first motion or vote is when the system asks whether
+        // "Motion time" may be shown as a notification. Not waited for:
+        // the motion is on screen while the question is open.
+        Task { await MotionReminderService().askForPermissionIfNeeded() }
         await refreshMotionsIfNeeded(force: true)
       } catch {
         switch MotionProposal.failure(
@@ -971,6 +980,7 @@ struct LobbyView: View {
         vote: vote
       )
       statusMessage = vote == .aye ? "Aye vote submitted." : "Neigh vote submitted."
+      Task { await MotionReminderService().askForPermissionIfNeeded() }
       await refreshMotionsIfNeeded(force: true)
     } catch {
       statusMessage = UserFacingError.message(couldNot: "submit your vote", error: error)
@@ -987,6 +997,14 @@ struct LobbyView: View {
       motionList.replace(with: fetched)
       await resolveAndNotifyMotionsIfNeeded(from: fetched)
       syncLiveActivityContext()
+      // "Motion time" for a phone in a pocket: planned on this phone for a
+      // motion that passed, taken back when it no longer applies (U23).
+      await MotionReminderService().sync(
+        motions: motionList.all,
+        lobbyID: lobbyID,
+        lobbyName: lobbyName,
+        isLobbyActive: isLobbyActive
+      )
     } catch {
       // Ignore transient failures.
     }
