@@ -1608,7 +1608,7 @@ applied on 2026-11-26.
   colour. Not seen on a phone (it needs nine accounts); it follows
   from how Swift Charts documents a scale whose range is shorter than
   its domain. Found 2026-12-22.
-- [ ] **U25: the two small buttons in the Dynamic Island most likely
+- [x] **U25 (done 2026-12-26, as the fix describes; the check on a phone with a Dynamic Island is still open): the two small buttons in the Dynamic Island most likely
   do nothing but open the app.** On phones with a Dynamic Island the
   Live Activity shows, while the phone is in use, a beer on the left
   and a drop of water on the right (`compactLeading` and
