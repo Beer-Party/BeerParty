@@ -27,6 +27,13 @@ struct BACGraphSection: View {
       timeframeDuration: selectedTimeframe.duration,
       customVisibleDuration: customVisibleDuration
     )
+    // From all points of the evening, not only the visible ones: a line
+    // keeps its colour and stroke when the window moves.
+    let lines = BACLineStyles.lines(
+      for: snapshot.points,
+      colorCount: AeroTheme.chartPalette.count
+    )
+    let strokeByUserID = BACLineStyles.strokeByUserID(lines)
 
     Section("Lobby Intoxication Graph") {
       if snapshot.points.isEmpty {
@@ -57,7 +64,7 @@ struct BACGraphSection: View {
             series: .value("Member", point.userId.uuidString)
           )
           .interpolationMethod(.catmullRom)
-          .lineStyle(StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
+          .lineStyle(lineStroke(strokeByUserID[point.userId]))
           .foregroundStyle(by: .value("Member", point.label))
 
           if let rightLabelPoint = chartData.latestPointByMember[point.userId], rightLabelPoint.id == point.id {
@@ -105,7 +112,10 @@ struct BACGraphSection: View {
               .foregroundStyle(AeroTheme.chartLabel)
           }
         }
-        .chartForegroundStyleScale(range: AeroTheme.chartPalette)
+        .chartForegroundStyleScale(
+          domain: lines.map(\.label),
+          range: lines.map { AeroTheme.chartPalette[$0.style.colorIndex] }
+        )
         .chartYScale(domain: 0...chartData.maxY)
         .chartXScale(domain: chartData.xDomain)
         .chartPlotStyle { plotArea in
@@ -185,6 +195,17 @@ struct BACGraphSection: View {
         }
       }
     }
+  }
+
+  // A line three points wide with round ends; dashed or dotted for a member
+  // whose colour another line already has (`BACLineStyles`).
+  private func lineStroke(_ stroke: BACLineStyle.Stroke?) -> StrokeStyle {
+    StrokeStyle(
+      lineWidth: 3,
+      lineCap: .round,
+      lineJoin: .round,
+      dash: (stroke ?? .solid).dash
+    )
   }
 
   private func updateInspectedPoint(
