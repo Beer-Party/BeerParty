@@ -996,6 +996,27 @@ applied on 2026-11-26.
   the saved context is removed and the switch goes off with a line
   saying so. Try on a phone what `activities` really lists after a
   swipe before settling the third case. Found 2026-12-16.
+- [ ] **B47: a second tap on a Lock Screen button adds a second
+  drink.** `QuickAddDrinkIntent.perform` (`BeerPartyWidget/AppIntent.swift`)
+  first asks whether the lobby is open (up to 6 seconds) and then sends
+  the drink (up to 12 seconds). During that time the button looks as it
+  did before the tap, and nothing keeps iOS from running the intent
+  again: every tap is one more row in `drinks`. In the app the same
+  buttons are switched off while a drink is on its way (`isSubmitting`,
+  `QuickAddBar(isDisabled:)`); on the Lock Screen, where the user
+  cannot see that the first tap was taken (U26), tapping again is the
+  natural thing to do on a slow connection. The extra beer then counts
+  in the user's BAC and on everybody's graph, and taking it out means
+  unlocking, opening the lobby and deleting it within 15 minutes
+  (which does not work at all until the file of B27 is applied). Fix:
+  a small tested function, `QuickAddRepeat.isRepeat(last:preset:now:)`,
+  in `LockScreenQuickAdd.swift` (shared by app and widget): the intent
+  writes "this button, at this moment" into the app group's defaults
+  before it sends anything, and a tap on the same button within a few
+  seconds (five is enough for a double tap and too short for a real
+  second drink) answers "<name> was just added." and sends nothing. A
+  failed request takes the note away again, so that "try again" works
+  at once. No database change. Found 2026-12-26.
 - [x] **B44 (done 2026-12-17): a position that is far off, or minutes old, is put on
   the map as "here, now".** `LocationTrackingService`'s
   `didUpdateLocations` hands every position iOS delivers to
@@ -1718,6 +1739,46 @@ applied on 2026-11-26.
   the answer), and drop the warning line from `DrinkTime`. The database
   sets the time, so a phone with a wrong clock no longer shortens or
   lengthens its own window. Found 2026-12-13.
+- [ ] **U26: the Lock Screen buttons most likely give no sign that
+  a drink was added.** `QuickAddDrinkIntent` and `CastMotionVoteIntent`
+  answer with a dialog ("Added Beer.", "Couldn't add the drink. You
+  seem to be offline.", "Aye vote submitted."), and U8, B11, B20 and
+  B32 put a good deal of care into those sentences. As far as Apple's
+  documentation says, a dialog is what Siri and the Shortcuts app show;
+  for a button on a widget or a Live Activity iOS runs the intent and
+  shows nothing but the activity itself, which after an added drink
+  looks exactly as before. Nobody has written down having seen one of
+  these sentences on a phone (the logs of U8 and B20 say "not tested on
+  a device"). If that is so, the user cannot tell an added drink from a
+  failed one without unlocking, and an expired sign-in ("Open
+  BeerParty, then try again.") is never said at all. Fix: show the
+  outcome in the activity. Add an optional `lastResult` to
+  `LobbyQuickAddActivityAttributes.ContentState` (optional, so that a
+  running activity of the old shape still decodes): the sentence and
+  when it was written. The intents set it with `activity.update`, as
+  `hideVoteButtons` already does for the vote, and the Lock Screen and
+  the expanded island show it as one small line under the buttons for
+  as long as it is fresh ("Added Beer · 23:41"). "Which line, and for
+  how long" as a small tested function next to `QuickAddFailure`. The
+  dialogs stay for Shortcuts. An owner should first tap a button on a
+  locked phone once and say whether a sentence appears; if it does,
+  delete this item. Found 2026-12-26.
+- [ ] **U27: the hub is not read again when the app comes back.**
+  `PreLobbyView` loads "Your Lobbies" in `onAppear` and on
+  pull-to-refresh only; unlike `LobbyView` it does not look at
+  `scenePhase`. Whether a lobby is open is worked out once, at that
+  load (`LobbyExpiry.isOpen(..., now:)`), and kept. Someone who leaves
+  the app on the hub in the evening and opens it the next day sees
+  yesterday's lobby as "ACTIVE" with yesterday's member count, taps
+  it, and is told inside that it is closed; a lobby the host closed or
+  deleted in the meantime is shown as open in the same way, and a
+  profile photo changed on another phone stays the old one. Nothing
+  says "pull down to refresh". Fix: when `scenePhase` becomes
+  `.active` and the last load is more than a minute old, run
+  `loadInitialData()` again (it already keeps what is shown when the
+  request fails, B13 and B39). "Is a reload due" as a small tested
+  function, `HubReload.isDue(lastLoadedAt:now:)`. No new request and
+  no database change. Found 2026-12-26.
 - [x] **U20 (done 2026-12-19): who has made it home is said once and shown nowhere.**
   A "Made it home" reaches the other phones as one line in the status
   banner ("... is safely at the fortress of dreams."), on phones that
