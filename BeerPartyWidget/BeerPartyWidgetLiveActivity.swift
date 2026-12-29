@@ -102,9 +102,21 @@ struct BeerPartyWidgetLiveActivity: Widget {
           EmptyView()
         }
       } compactLeading: {
-        quickButton("🍺", .beer, label: QuickAddDrinkPreset.beer.accessibilityLabel)
+        // The small island is not a place for buttons: iOS runs the buttons
+        // of a Live Activity on the Lock Screen and in the expanded island
+        // only, and a tap here opens the app. So both sides are pictures,
+        // and nothing looks like a button that is not one (U25).
+        Image(systemName: "mug.fill")
+          .foregroundStyle(LockScreenAero.aqua)
+          .accessibilityLabel("BeerParty lobby")
       } compactTrailing: {
-        quickButton("💧", .water, label: QuickAddDrinkPreset.water.accessibilityLabel)
+        // Only says that a motion waits for a vote; a long press opens the
+        // expanded island, which has "Aye" and "Neigh".
+        if (context.state.shouldShowMotionVote ?? false), context.state.activeMotionTargetText != nil {
+          Image(systemName: "hand.raised.fill")
+            .foregroundStyle(LockScreenAero.aqua)
+            .accessibilityLabel("A motion is open for voting")
+        }
       } minimal: {
         Image(systemName: "mug.fill")
           .foregroundStyle(LockScreenAero.aqua)
