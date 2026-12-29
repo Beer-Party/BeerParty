@@ -6,7 +6,6 @@ import AppIntents
 // BeerParty/Core/Models/LockScreenQuickAdd.swift, which is a member of both the
 // app and the widget extension.
 
-@available(iOS 17.0, *)
 enum QuickAddChoice: String, AppEnum {
   case beer
   case wine
@@ -25,7 +24,6 @@ enum QuickAddChoice: String, AppEnum {
   ]
 }
 
-@available(iOS 17.0, *)
 enum MotionVoteIntentChoice: String, AppEnum {
   case aye
   case neigh
@@ -38,7 +36,6 @@ enum MotionVoteIntentChoice: String, AppEnum {
   ]
 }
 
-@available(iOS 17.0, *)
 struct QuickAddDrinkIntent: LiveActivityIntent {
   static var title: LocalizedStringResource = "Quick Add Drink"
   static var openAppWhenRun = false
@@ -178,7 +175,6 @@ struct QuickAddDrinkIntent: LiveActivityIntent {
   }
 }
 
-@available(iOS 17.0, *)
 struct CastMotionVoteIntent: LiveActivityIntent {
   static var title: LocalizedStringResource = "Vote on Motion"
   static var openAppWhenRun = false

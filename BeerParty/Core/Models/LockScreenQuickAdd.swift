@@ -308,7 +308,6 @@ enum LobbyQuickAddStore {
 }
 
 #if canImport(ActivityKit)
-@available(iOS 16.2, *)
 struct LobbyQuickAddActivityAttributes: ActivityAttributes {
   struct ContentState: Codable, Hashable {
     let presets: [QuickAddDrinkPreset]
