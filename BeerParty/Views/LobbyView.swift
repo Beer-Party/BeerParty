@@ -48,10 +48,9 @@ struct LobbyView: View {
   // This member's sharing: the two switches, and whether it has ended, is
   // paused after "Made it home" or stopped while leaving.
   @State private var locationSharing = LobbyLocationSharing()
-  @State private var lockScreenAccessToken: String?
-  @State private var lastCustomPreset: QuickAddDrinkPreset?
-  @State private var isQuickAddWidgetEnabled = false
-  @State private var shouldUseManualDrinkAsWidgetCustom = true
+  // The Lock Screen buttons: the two switches, the custom button and the
+  // token the buttons sign in with.
+  @State private var quickAdd = LobbyQuickAddState()
   // This member's "Made it home": said already, or on its way right now.
   @State private var madeItHome = MadeItHomeSend()
   private var hasSentMadeItHome: Bool { madeItHome.hasSent }
@@ -184,7 +183,7 @@ struct LobbyView: View {
         if isLobbyActive {
           AddDrinkSection(
             draft: $drinkDraft,
-            usesDrinkAsWidgetCustomButton: $shouldUseManualDrinkAsWidgetCustom,
+            usesDrinkAsWidgetCustomButton: $quickAdd.usesManualDrinkAsCustom,
             focusedField: $focusedDrinkInput,
             isSubmitting: isSubmitting,
             onAdd: { Task { await addManualDrink() } }
@@ -192,8 +191,8 @@ struct LobbyView: View {
           .aeroRows()
 
           QuickAddWidgetSection(
-            isEnabled: $isQuickAddWidgetEnabled,
-            customPreset: lastCustomPreset,
+            isEnabled: $quickAdd.isEnabled,
+            customPreset: quickAdd.customPreset,
             onEnabledChange: { enabled in Task { await setQuickAddWidgetEnabled(enabled) } }
           )
           .aeroRows()
@@ -435,7 +434,7 @@ struct LobbyView: View {
     let mayRun = LobbyPolling.mayRun(
       refresh,
       isInBackground: isInBackground,
-      isQuickAddOn: isQuickAddWidgetEnabled
+      isQuickAddOn: quickAdd.isEnabled
     )
     if !mayRun {
       leftOutRefreshInBackground = true
@@ -446,7 +445,7 @@ struct LobbyView: View {
   // One round of what the timers left out while the app was in the background.
   @MainActor
   private func catchUpAfterBackground() async {
-    for refresh in LobbyPolling.catchUp(wasQuickAddOn: isQuickAddWidgetEnabled) {
+    for refresh in LobbyPolling.catchUp(wasQuickAddOn: quickAdd.isEnabled) {
       switch refresh {
       case .motions:
         let pollsMotions = LobbyPolling.shouldPollStatusAndMotions(
@@ -499,10 +498,10 @@ struct LobbyView: View {
       abv: parsedAbv,
       consumedAt: consumedAt
     )
-    guard didInsert, shouldUseManualDrinkAsWidgetCustom,
+    guard didInsert, quickAdd.usesManualDrinkAsCustom,
           let customPreset = QuickAddDrinkPreset.custom(name: drinkName, volumeMl: parsedVolumeMl, abv: parsedAbv)
     else { return }
-    lastCustomPreset = customPreset
+    quickAdd.setCustomPreset(customPreset)
     liveActivityService.saveCustomPreset(customPreset, lobbyID: lobbyID)
     syncLiveActivityContext()
   }
@@ -688,7 +687,7 @@ struct LobbyView: View {
         found: MadeItHomeOnce.hasSent(in: payload.drinks, userID: payload.currentUserID)
       )
       if let authContext = try? await backendCoordinator.currentSessionAuthContext() {
-        lockScreenAccessToken = authContext.accessToken
+        quickAdd.setAccessToken(authContext.accessToken)
       }
       loadQuickAddWidgetState()
       members = payload.members
@@ -884,7 +883,7 @@ struct LobbyView: View {
         }
         confirmation.disarm(.closingTime)
         liveActivityService.endContext(ofLobby: lobbyID)
-        isQuickAddWidgetEnabled = false
+        quickAdd.turnOff()
         statusMessage = "Lobby closed. Drinking is disabled."
       }
     } catch {
@@ -906,7 +905,7 @@ struct LobbyView: View {
     isLobbyActive = false
     // Only when the Lock Screen buttons belong to this lobby, not to another one.
     liveActivityService.endContext(ofLobby: lobbyID)
-    isQuickAddWidgetEnabled = false
+    quickAdd.turnOff()
     endLocationSharing()
     drinkCorrection.close()
     focusedDrinkInput = nil
@@ -1215,25 +1214,16 @@ struct LobbyView: View {
 
   @MainActor
   private func loadQuickAddWidgetState() {
-    if let savedCustomPreset = liveActivityService.savedCustomPreset(lobbyID: lobbyID) {
-      lastCustomPreset = savedCustomPreset
-    }
-
-    guard let activeContext = liveActivityService.activeContext(),
-          activeContext.lobbyID == lobbyID else {
-      isQuickAddWidgetEnabled = false
-      return
-    }
-
-    guard isLobbyActive else {
-      isQuickAddWidgetEnabled = false
+    let activeContext = liveActivityService.activeContext()
+    let endsSavedButtons = quickAdd.restore(
+      savedPreset: liveActivityService.savedCustomPreset(lobbyID: lobbyID),
+      contextLobbyID: activeContext?.lobbyID,
+      contextPreset: activeContext?.lastCustomPreset,
+      lobbyID: lobbyID,
+      isLobbyActive: isLobbyActive
+    )
+    if endsSavedButtons {
       liveActivityService.endContext()
-      return
-    }
-
-    isQuickAddWidgetEnabled = true
-    if lastCustomPreset == nil {
-      lastCustomPreset = activeContext.lastCustomPreset
     }
   }
 
@@ -1248,33 +1238,26 @@ struct LobbyView: View {
       return
     }
 
-    guard isLobbyActive else {
-      liveActivityService.endContext(ofLobby: lobbyID)
-      isQuickAddWidgetEnabled = false
-      statusMessage = "This lobby is closed. Widget quick add is unavailable."
+    // In a closed lobby, or with Live Activities switched off in Settings,
+    // nothing would appear on the Lock Screen: put the switch back and say
+    // why (LobbyQuickAddState.Refusal).
+    if let refusal = LobbyQuickAddState.refusal(
+      isLobbyActive: isLobbyActive,
+      activitiesAllowed: liveActivityService.areActivitiesAllowed
+    ) {
+      refuseQuickAdd(refusal)
       return
     }
 
-    // With Live Activities switched off in Settings nothing would appear on
-    // the Lock Screen: put the switch back and say where to allow them.
-    guard liveActivityService.areActivitiesAllowed else {
-      liveActivityService.endContext(ofLobby: lobbyID)
-      isQuickAddWidgetEnabled = false
-      statusMessage = QuickAddWidgetSection.activitiesSwitchedOffMessage
-      return
-    }
-
-    if lockScreenAccessToken == nil,
+    if quickAdd.needsAccessToken,
        let authContext = try? await backendCoordinator.currentSessionAuthContext()
     {
       currentUserID = authContext.userID
-      lockScreenAccessToken = authContext.accessToken
+      quickAdd.setAccessToken(authContext.accessToken)
     }
 
-    guard currentUserID != nil, lockScreenAccessToken != nil else {
-      liveActivityService.endContext(ofLobby: lobbyID)
-      isQuickAddWidgetEnabled = false
-      statusMessage = "Could not activate widget quick add. Please sign in again."
+    if let refusal = quickAdd.signInRefusal(userID: currentUserID) {
+      refuseQuickAdd(refusal)
       return
     }
 
@@ -1282,26 +1265,34 @@ struct LobbyView: View {
     statusMessage = "Widget quick add activated."
   }
 
+  // The switch goes back to off, this lobby's buttons go, and the banner
+  // says why.
+  @MainActor
+  private func refuseQuickAdd(_ refusal: LobbyQuickAddState.Refusal) {
+    liveActivityService.endContext(ofLobby: lobbyID)
+    quickAdd.turnOff()
+    statusMessage = refusal.message
+  }
+
   private func syncLiveActivityContext() {
-    guard isQuickAddWidgetEnabled, isLobbyActive else { return }
-    guard let userID = currentUserID, let token = lockScreenAccessToken else { return }
+    guard let credentials = quickAdd.credentials(
+      userID: currentUserID,
+      isLobbyActive: isLobbyActive
+    ) else { return }
     let pendingMotion = activeMotion
-    let shouldShowPendingVote: Bool
-    if let pendingMotion {
-      shouldShowPendingVote = !pendingMotion.votes.contains(where: { $0.userId == userID })
-    } else {
-      shouldShowPendingVote = false
-    }
 
     liveActivityService.updateContext(
       lobbyID: lobbyID,
       lobbyName: lobbyName,
-      userID: userID,
-      accessToken: token,
-      lastCustomPreset: lastCustomPreset,
+      userID: credentials.userID,
+      accessToken: credentials.accessToken,
+      lastCustomPreset: quickAdd.customPreset,
       activeMotionID: pendingMotion?.id,
       activeMotionTargetText: pendingMotion?.targetText,
-      shouldShowMotionVote: shouldShowPendingVote
+      shouldShowMotionVote: LobbyQuickAddState.showsMotionVote(
+        voterIDs: pendingMotion?.votes.map(\.userId),
+        userID: credentials.userID
+      )
     )
   }
 
@@ -1309,18 +1300,14 @@ struct LobbyView: View {
   // stored in the app group, so that copy is replaced whenever the token changes.
   @MainActor
   private func applyLockScreenAccessToken(_ freshToken: String?) {
-    guard let token = LockScreenTokenRefresh.replacement(
-      stored: lockScreenAccessToken,
-      fresh: freshToken
-    ) else { return }
-    lockScreenAccessToken = token
+    guard quickAdd.replaceAccessToken(with: freshToken) else { return }
     syncLiveActivityContext()
   }
 
   // Asking for the session also renews a token that is about to expire.
   @MainActor
   private func refreshLockScreenAccessToken() async {
-    guard isQuickAddWidgetEnabled, isLobbyActive else { return }
+    guard quickAdd.isEnabled, isLobbyActive else { return }
     let authContext = try? await backendCoordinator.currentSessionAuthContext()
     applyLockScreenAccessToken(authContext?.accessToken)
   }
@@ -1363,7 +1350,7 @@ struct LobbyView: View {
     do {
       try await backendCoordinator.closeLobby(lobbyID: lobbyID, closingBy: currentUserNickname)
       liveActivityService.endContext(ofLobby: lobbyID)
-      isQuickAddWidgetEnabled = false
+      quickAdd.turnOff()
       isLobbyActive = false
       lobbyClosedAt = Date()
       statusMessage = "Closing time. Lobby is now closed. Live updates end in 5 hours."
@@ -1425,7 +1412,7 @@ struct LobbyView: View {
     do {
       try await backendCoordinator.leaveLobby(lobbyID: lobbyID)
       liveActivityService.endContext(ofLobby: lobbyID)
-      isQuickAddWidgetEnabled = false
+      quickAdd.turnOff()
       dismiss()
     } catch {
       // Still a member: share again as the switches say.
@@ -1446,7 +1433,7 @@ struct LobbyView: View {
     do {
       try await backendCoordinator.deleteLobby(lobbyID: lobbyID)
       liveActivityService.endContext(ofLobby: lobbyID)
-      isQuickAddWidgetEnabled = false
+      quickAdd.turnOff()
       dismiss()
     } catch {
       statusMessage = UserFacingError.message(couldNot: "delete the lobby", error: error)
