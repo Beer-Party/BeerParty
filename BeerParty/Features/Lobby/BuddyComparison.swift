@@ -34,11 +34,12 @@ struct BuddyComparisonData: Equatable {
     "standard beers \(isAhead ? "ahead" : "behind")"
   }
 
-  /// The whole comparison as one sentence group, for VoiceOver.
-  var spokenSummary: String {
-    let gap = String(format: "%.2f", bacGap)
+  /// The whole comparison as one sentence group, for VoiceOver, with the
+  /// difference said in `unit`.
+  func spokenSummary(in unit: BACUnit) -> String {
+    let gap = unit.spokenText(fromPerMille: bacGap)
     let beers = String(format: "%.2f", standardBeerGap)
-    return "\(headline) BAC difference \(gap) per mille. About \(beers) \(standardBeerCaption)."
+    return "\(headline) BAC difference \(gap). About \(beers) \(standardBeerCaption)."
   }
 }
 

@@ -55,7 +55,7 @@ struct LiveBACSection: View {
 
           Spacer(minLength: 8)
 
-          Text("\(row.bac, specifier: "%.2f")‰")
+          Text(BACUnit.current.text(fromPerMille: row.bac))
             .font(.body.weight(.semibold))
             .monospacedDigit()
         }
@@ -66,7 +66,7 @@ struct LiveBACSection: View {
     .padding(.vertical, 4)
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(row.accessibilityLabel)
-    .accessibilityValue(String(format: "%.2f per mille", row.bac))
+    .accessibilityValue(BACUnit.current.spokenText(fromPerMille: row.bac))
   }
 
   private func bar(fraction: Double, isCurrentUser: Bool) -> some View {
