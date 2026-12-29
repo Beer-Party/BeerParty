@@ -193,8 +193,8 @@ struct LobbyViewBackendCoordinator {
     try await backendService.clearMemberLocation(lobbyID: lobbyID, userID: userID)
   }
 
-  func fetchMemberLocations(lobbyID: UUID) async throws -> [MemberLocationData] {
-    try await backendService.fetchMemberLocations(lobbyID: lobbyID)
+  func fetchMemberPositions(lobbyID: UUID) async throws -> [MemberPosition] {
+    try await backendService.fetchMemberPositions(lobbyID: lobbyID)
   }
 }
 
