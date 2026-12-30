@@ -1531,6 +1531,11 @@ applied on 2026-11-26.
     values (`LobbyRoster`, `LobbyMemberData`, `LobbyDrink`, `LobbyMotion`
     and the others) moved to `Core/Models/LobbyData.swift`, unchanged.
     `LobbyBackendService.swift` is about 1,260 lines. Left: parts 2 to 5.
+  - [x] Part 2, 2026-12-26: motions moved to
+    `LobbyBackendService+Motions.swift`, unchanged.
+  - [x] Part 3, 2026-12-30: positions, the sharing settings and the BAC
+    write moved to `LobbyBackendService+Location.swift`, unchanged.
+    `LobbyBackendService.swift` is 879 lines. Left: parts 4 and 5.
 
 ## 4. UX
 
