@@ -215,6 +215,14 @@ checks (file, every_part, some_part, looked_at) as (
                   and using_text ~ 'created_at'),
     exists (select 1 from col where tablename = 'drinks' and attname = 'created_at'),
     'the column drinks.created_at, the trigger trg_drinks_keep_created_at, and the two rules for one''s own drinks go by created_at. IN PART means: 20261129110000 was run after this file and put the older rules back'
+  ),
+  (
+    '20261230110000_limit_failed_join_attempts.sql',
+    to_regclass('public.join_attempts') is not null
+      and exists (select 1 from fn where oid = to_regprocedure('public.join_lobby(text,text)')
+                  and prosrc ~ 'public\.join_attempts'),
+    to_regclass('public.join_attempts') is not null,
+    'the table join_attempts exists and join_lobby counts wrong codes in it. IN PART means: 20261127120000 was run after this file and put the older join_lobby back'
   )
 )
 select
