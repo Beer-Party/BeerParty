@@ -1012,7 +1012,7 @@ applied on 2026-11-26.
   the saved context is removed and the switch goes off with a line
   saying so. Try on a phone what `activities` really lists after a
   swipe before settling the third case. Found 2026-12-16.
-- [ ] **B47: a second tap on a Lock Screen button adds a second
+- [x] **B47 (done 2026-12-30): a second tap on a Lock Screen button adds a second
   drink.** `QuickAddDrinkIntent.perform` (`BeerPartyWidget/AppIntent.swift`)
   first asks whether the lobby is open (up to 6 seconds) and then sends
   the drink (up to 12 seconds). During that time the button looks as it
