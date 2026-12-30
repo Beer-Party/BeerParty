@@ -10,6 +10,7 @@ import Supabase
 
 struct PreLobbyView: View {
   @EnvironmentObject var authVM: AuthViewModel
+  @Environment(\.scenePhase) private var scenePhase
   @State private var status: String = ""
   @State private var isLoadingLobbies: Bool = false
   @State private var lobbyLoadError: String = ""
@@ -24,6 +25,9 @@ struct PreLobbyView: View {
   // "Sign out?" question.
   @State private var currentUserEmail: String?
   @State private var isConfirmingSignOut: Bool = false
+  // When the hub last started loading, for the reload on coming back to
+  // the app (`HubReload`).
+  @State private var lastLoadedAt: Date?
 
   private let imageService = ProfileImageService()
 
@@ -164,6 +168,15 @@ struct PreLobbyView: View {
       .onAppear {
         Task { await loadInitialData() }
       }
+      .onChange(of: scenePhase) { _, phase in
+        // Back in the app, perhaps the next day: what the hub shows was
+        // worked out at the last load. Not while a lobby is open on top;
+        // the hub loads again when it reappears.
+        guard phase == .active, selectedLobby == nil,
+              HubReload.isDue(lastLoadedAt: lastLoadedAt, now: Date())
+        else { return }
+        Task { await loadInitialData() }
+      }
       .sheet(isPresented: $isShowingCreateLobby) {
         MakeLobbyView { destination in
           status = "Lobby \(destination.lobbyName) created."
@@ -276,6 +289,7 @@ struct PreLobbyView: View {
 
   @MainActor
   private func loadInitialData() async {
+    lastLoadedAt = Date()
     do {
       let session = try await supabase.auth.session
       currentUserID = session.user.id

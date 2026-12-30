@@ -1803,7 +1803,7 @@ applied on 2026-11-26.
   dialogs stay for Shortcuts. An owner should first tap a button on a
   locked phone once and say whether a sentence appears; if it does,
   delete this item. Found 2026-12-26.
-- [ ] **U27: the hub is not read again when the app comes back.**
+- [x] **U27 (done 2026-12-30): the hub is not read again when the app comes back.**
   `PreLobbyView` loads "Your Lobbies" in `onAppear` and on
   pull-to-refresh only; unlike `LobbyView` it does not look at
   `scenePhase`. Whether a lobby is open is worked out once, at that
