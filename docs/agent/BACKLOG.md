@@ -1874,3 +1874,117 @@ applied on 2026-11-26.
   is uploaded stay in per mille. Owners: if you would rather have one
   unit for everybody, or a switch in the profile, say so in an
   `agent-queue` issue; otherwise the region decides. Found 2026-12-20.
+- [ ] **U29: nobody is told how many ayes a motion needs, and members
+  who have gone home count against it.** A motion passes with more
+  than two thirds of *all* members of the lobby voting aye
+  (`MotionTally.passingShare`, and the same rule in the database's
+  `close_expired_motions`); who does not vote counts as a no. The
+  "Active Motion" section shows "Aye: 3 • Neigh: 0" and "Voting closes
+  ... or when all members vote", and afterwards "Passed" or "Did not
+  pass" (`ActiveMotionSection`, `MotionsSection`); the number that
+  decides is said nowhere. Exactly two thirds is not enough: in a
+  lobby of three all three must say aye, in a lobby of six five. And a
+  member stays a member after "Made it home", or with the phone in a
+  coat: in a lobby of six of whom two are home, all four who are still
+  out vote aye and the motion does not pass (4 of 6), with nothing on
+  the screen to say why. Late in the night, when a motion "let's go to
+  ..." matters most, it can hardly pass at all. Fix in two steps.
+  Step 1, app only: a small tested function
+  `MotionTally.ayesNeeded(memberCount:)` (the smallest number above
+  two thirds: 1, 2, 3, 3, 4, 5 for one to six members), shown under
+  the count as "Passes with 5 of 6 ayes", and next to "Did not pass"
+  as "4 of 6 ayes, 5 needed". Step 2, owners decide first: whether
+  members who have sent "Made it home" should still count (and
+  whether exactly two thirds should pass). If the rule changes it
+  changes in the database, as a migration file for
+  `close_expired_motions` and the all-voted trigger, with
+  `MotionTally` following. Found 2026-12-31.
+- [ ] **U30: a drink's volume can only be typed and read in
+  millilitres.** The weight starts in the unit of the phone's region
+  (U11) and the BAC is written the way the region writes it (U22),
+  but the drink form asks for "Volume (ml)" everywhere
+  (`AddDrinkSection`, `DrinkEditSheet`), the history and the custom
+  button line say "355 ml" (`DrinkHistorySection`,
+  `QuickAddWidgetSection`), the limit says "Volume can be at most 2000
+  ml." (`DrinkInputLimits`) and VoiceOver reads the quick-add buttons
+  as "330 millilitres" (`QuickAddDrinkPreset.accessibilityLabel`). In
+  the United States cans, bottles and glasses are marked in fluid
+  ounces: a user there has to know that 12 oz is 355 ml, or guess, and
+  the BAC is as good as that guess. Fix, app only: a small tested type
+  like `BACUnit`, say `DrinkVolumeUnit` (`.millilitres`, `.fluidOunces`;
+  US fluid ounce = 29.5735 ml), chosen by
+  `Locale.current.measurementSystem == .us`. What is typed is read in
+  that unit and turned into millilitres before anything else sees it
+  (`DrinkDraft.volumeMl`); what is shown and spoken goes through it
+  ("12 fl oz", one decimal when it is not whole); the limit message
+  names the limit in the same unit. Stored, uploaded and calculated
+  values stay millilitres, and nothing in the database changes. Not
+  part of this: the quick-add drinks themselves (a "Beer" is 330 ml
+  everywhere, a US can is 355, a British pint 568); owners, say so in
+  an `agent-queue` issue if they should follow the region too. Found
+  2026-12-31.
+- [ ] **U31: the same screen writes numbers with a point and with a
+  comma.** On a phone whose region writes a decimal comma (Germany,
+  most of Europe) the lobby shows "0.80‰" in "Live BAC", in the buddy
+  comparison and under the finger on the graph, because `BACUnit`
+  builds its text with `String(format:)`, which always writes a point.
+  The graph's left axis right next to it is drawn with `.number`
+  (`BACGraphSection`), and the drink history with `Text` and
+  `specifier:` (`DrinkHistorySection`, `QuickAddWidgetSection`), which
+  both follow the region: "0,8" and "5,0%". The same in the forms:
+  "Edit Drink" opens with "5.0" (`DrinkDraft.init(editing:)`), and the
+  profile shows the weight as "74.8" (`WeightUnitPreference.displayText`,
+  `ProfileSetupView.formattedWeight`), on phones where the keyboard
+  only has a comma. Typing works either way since B6
+  (`DecimalInput`); this is only about what is shown. That the two
+  `Text` lines follow the region was read from Apple's documentation,
+  not seen on a phone. Fix, app only: one small tested function, say
+  `LocalNumber.text(_:decimals:locale:)` on `NumberFormatter` or
+  `FormatStyle` with a fixed number of decimals and no grouping, used
+  by `BACUnit` (all three texts and the spoken one), the buddy's
+  "standard beers", `DrinkDraft` and the two weight texts; tests with
+  `de_DE` and `en_US`. Check that everything it writes is read back by
+  `DecimalInput.parse`. Found 2026-12-31.
+- [ ] **U32 `needs-owner`: the buddy comparison words drinking as a
+  race.** The "Buddy" section says "You are behind Anna." with an
+  arrow pointing down, and under it "1.50 standard beers behind"
+  (`BuddyComparisonData.headline`, `standardBeerCaption`,
+  `BuddySection`): the natural reading is "one and a half beers to
+  catch up". The "Live BAC" list is ordered highest first with a bar
+  that is full for the highest BAC in the lobby (`LiveBACRows`). The
+  code is careful elsewhere (one colour for ahead and behind, the
+  three promises before sign-in, the disclaimer), but these words are
+  what a user and an App Store reviewer read. Apple's review guideline
+  on physical harm does not allow apps that encourage excessive
+  amounts of alcohol (1.4.3 at the time of writing; read the current
+  text), and S7 and S13 show the app is meant for the store. Owners
+  decide: keep the wording; or make it neutral ("Anna's BAC is 0.30‰
+  higher than yours", no "ahead", "behind" or beers to go); or turn
+  the section into a looking-after-each-other line ("Anna is well
+  above you. Check on her."), which fits the third promise. Any of the
+  three is a small app-only change the agent can make once it is
+  chosen: the words live in `BuddyComparisonData` and are covered by
+  `BuddyComparisonTests`. Found 2026-12-31.
+- [ ] **U33: a sign-in link that fails says nothing, and any
+  `beerparty://` link is handed to sign-in.** `BeerPartyApp` gives
+  every link the app is opened with to `supabase.auth.session(from:)`
+  and, when that throws, only prints the error. None of the three
+  sign-in ways on the login screen needs this: Google's answer comes
+  back inside the web sheet (`signInWithOAuth` with `launchFlow`),
+  Apple's as a token, and the email way has the user type a code. What
+  is left is the link in the sign-in mail, if the project's mail
+  template still has one beside the code (not known from the repo).
+  If it has: a link that is too old, was already used, or is opened on
+  another phone than the one that asked for it, opens the app and
+  nothing happens; the user is left on the login screen, or on the
+  code sheet, without a word. If it has not: the handler is dead code
+  that still takes any `beerparty://...` address from any app or web
+  page and tries to sign in with it. Fix, app only: a small tested
+  function that says what a link is (the login callback with a code,
+  the login callback with an error, or something else); something
+  else is ignored; a failed callback puts one line on the login
+  screen ("That sign-in link didn't work. It may be too old or
+  already used. Ask for a new code."), through `AuthViewModel` so
+  that `LoginView` can show it; the `print` goes. Owners: if the mail
+  has no link, say so and the agent removes the handler and the URL
+  scheme's use for it instead. Found 2026-12-31.
