@@ -983,6 +983,26 @@ applied on 2026-11-26.
   when no row was changed), and let `LobbyEventFeed.merge` treat two
   "motion due" notes for the same motion as one, with a test. Found
   2026-12-12.
+- [ ] **B49: opening "Edit Drink" and saving changes the drink's ABV
+  when it has two decimals.** A drink is stored with its ABV to two
+  decimals (`DrinkAmounts.storedAbv`; the form takes "4.75"). The "Edit
+  Drink" sheet is filled in with one decimal
+  (`DrinkDraft.init(editing:)`: `String(format: "%.1f", drink.abv)`),
+  and "Save" sends what stands in the field (`DrinkCorrection.save`
+  reads `draft.abv`). A member who logs a cider at 4.75 %, opens the
+  sheet to correct the name and taps "Save" has a drink of 4.8 % from
+  then on, without having touched the field; 0.05 % becomes 0.1 %. The
+  "Drink History" row writes the ABV with one decimal as well
+  (`DrinkHistorySection`, `specifier: "%.1f"`), so the list never
+  showed what was stored either. The difference to the BAC is small
+  (at most 0.05 points of ABV), but the app changes a value nobody
+  asked it to change. Fix: one function in `DrinkAmounts` that writes
+  an ABV with as many decimals as it has, at most two ("5", "4.7",
+  "4.75"), used by the sheet and by the history row; a unit test that
+  `DrinkDraft(editing:)` followed by `draft.abv` gives back the stored
+  value for 4.75, 0.05, 12 and 99.99. Write it with a point as today;
+  which separator a number is shown with is U31's question (in #213),
+  and `DecimalInput` reads both. Small. Found 2027-01-01.
 - [ ] **B43 `needs-owner` (first step done 2026-12-17: buttons that iOS
   has ended are replaced. Left: buttons the user swiped away, which
   needs a try on a phone first, see
@@ -1502,6 +1522,51 @@ applied on 2026-11-26.
   up to two minutes after unlocking. Not measured on a phone; an owner
   can see it in Supabase's API request count with one phone locked in
   an open lobby, background sharing on. Found 2026-12-18.
+- [ ] **Q26: nothing runs a migration file before an owner runs it on
+  the live database.** CI builds the app and runs the Swift tests
+  (`.github/workflows/ci.yml`); it never touches a file in `supabase/`.
+  Each migration file was tried once, by the run that wrote it, on a
+  throwaway Postgres that run set up by hand and that is gone with the
+  session (see the logs of 2026-12-24). Fourteen files are waiting in
+  section 0, several say which other file must come first, all say
+  they are safe to run twice, and
+  `supabase/checks/which_migrations_are_applied.sql` has a line for
+  most of them. None of that is checked again when a later pull request
+  changes a file, adds one that touches the same rule, or when the
+  owners run them in one sitting. The first time the whole set meets is
+  in the Supabase SQL editor. Fix: a second CI job on `ubuntu-latest`
+  with a `postgres` service container, run only when something under
+  `supabase/` or the workflow changes: (1) a small set-up script in
+  `supabase/checks/` makes what Supabase provides and `schema.sql`
+  expects (the roles `anon`, `authenticated`, `service_role`, a
+  schema `auth` with `auth.uid()` and an empty `auth.users`, the
+  `storage` tables the rules name, the `supabase_realtime`
+  publication, a stand-in for `cron.schedule`); (2) load
+  `supabase/schema.sql`; (3) run every file of `supabase/migrations/`
+  dated after the snapshot, in the order of the names, then all of
+  them a second time; (4) run the check query and fail unless every
+  line says "applied". `schema.sql` says it is not written to be run
+  against the project; a fresh, empty database is what it can be run
+  on, and step 1 is where the work is: write down in the log which
+  stand-ins were needed. No app code changes. The job proves that the
+  files run and fit each other, not that they do what they say; the
+  checks in each file's log stay what they are. Found 2027-01-01.
+- [ ] **Q27: three leftovers of Xcode's templates.** The target
+  `BeerPartyUITests` holds the two files Xcode makes for a new project
+  (`testExample`, `testLaunchPerformance`, `testLaunch`; they launch
+  the app and check nothing). The shared scheme lists only
+  `BeerPartyTests` under "Test", so CI neither builds nor runs them,
+  and nobody would notice if they stopped compiling; `README.md` lists
+  the folder under "tests". `BeerPartyWidget/BeerPartyWidget.swift`
+  and `BeerPartyWidgetControl.swift` each hold one `import` and the
+  comment "Intentionally unused". Fix, in one pull request: delete the
+  two widget files (the project uses folder references, so no entry in
+  `project.pbxproj` names them; check that before deleting), and take
+  the UI test folder's line out of `README.md` or say there that the
+  target is empty. Removing the UI test target itself means cutting
+  about fifteen entries out of `project.pbxproj` by hand; do that only
+  if CI stays green on the first try, otherwise leave the target and
+  say so. Nothing a user sees changes. Small. Found 2027-01-01.
 - [ ] **Q20: `LobbyBackendService.swift` is 1,450 lines.** After Q2 it
   is the largest file of the app: fourteen public types at the top
   (errors, `LobbyDrink`, `LobbyMotion`, `LobbyMemberData` and others,
@@ -1687,6 +1752,28 @@ applied on 2026-11-26.
   nothing otherwise), so that nothing looks like a button that is
   not one. The expanded island keeps its buttons. View code only; the
   check is a phone with a Dynamic Island. Found 2026-12-22.
+- [ ] **U34 `needs-owner`: the app is built for iPad as well, and nobody
+  has looked at it there.** Every target has
+  `TARGETED_DEVICE_FAMILY = "1,2"` (iPhone and iPad), the setting Xcode
+  gives a new project. No screen asks which kind of device it is on or
+  how wide it is, and no log of this agent names a check on an iPad;
+  U15 made the app portrait-only on iPhone and left the iPad line (all
+  four directions) as it was, so on an iPad the lobby screen does turn
+  sideways, which U15 found it is not laid out for. For the App Store
+  this setting means: the listing needs iPad screenshots, and Apple's
+  review may open the app on an iPad and refuse it for a screen that
+  does not work there (guideline 2.4.1 asks that an iPhone app also
+  runs on iPad, which it does without this setting, in the iPhone's
+  shape). An app for a night out, with a Lock Screen activity and
+  position sharing, is a phone app. Owners, choose: (a) iPhone only:
+  `TARGETED_DEVICE_FAMILY = 1` for the app and the widget (the agent
+  can do that in one small pull request; it is not signing, team,
+  bundle id, entitlements or deployment target), or (b) keep iPad and
+  try every screen on one, both ways up; the agent then takes what you
+  find as backlog items. It is a choice to make before the first
+  release: Apple does not let an app drop iPad support once a version
+  with it is in the store. Say which in an `agent-queue` issue. Found
+  2027-01-01.
 - [ ] **U14 `needs-owner`: the four confirmations are asked again at every
   sign-in.** `LoginView` keeps "I am at least 18" and the three promises
   only in memory (`@State`). After "Sign Out", after the session has ended
