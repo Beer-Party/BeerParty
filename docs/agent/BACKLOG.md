@@ -92,6 +92,11 @@ place in the order. If only one file is run today, take that one.
   whatever time the phone sent. Nothing changes for users whose phone has
   the right time; it can be run before or after the other files in this
   list.
+- [ ] `20261230110000_limit_failed_join_attempts.sql` (S20 step 2). Waiting
+  once its pull request is merged. Run it after
+  `20261127120000_join_and_create_lobby_functions.sql`, whose `join_lobby`
+  it replaces; if that file is ever run again, run this one again too.
+  Nothing changes for users: the app does not call `join_lobby` yet.
 
 `supabase/schema.sql` shows the database as it was after the four files
 applied on 2026-11-26.
@@ -234,7 +239,8 @@ applied on 2026-11-26.
     `supabase/migrations/20261127120000_join_and_create_lobby_functions.sql`.
   - [ ] Step 1b (after an owner has applied that file): the app calls
     `join_lobby` and `create_lobby` instead of reading `lobbies` and
-    inserting the rows itself.
+    inserting the rows itself. For a wrong code expect the error P0002
+    or an empty answer (S20 step 2), and the error P0004.
   - [ ] Step 2 (after step 1b has shipped): a migration that drops
     `lm_insert_self`, `ms_insert_self` and `lobbies_select_active`.
 - [x] **S12: a client that is not signed in still has rights on every
@@ -403,7 +409,7 @@ applied on 2026-11-26.
   (readable after the first unlock, so the buttons work on a locked
   phone) and leaves the rest of the context where it is. Found
   2026-12-18.
-- [ ] **S20 (step 1 done 2026-12-24): an invite code is a short word the host makes up, and
+- [ ] **S20 (step 1 done 2026-12-24, step 2 written 2026-12-30): an invite code is a short word the host makes up, and
   codes can be tried without limit.** "Make Lobby" takes any code of
   four characters or more (`MakeLobbyView.canSubmit`), typed by the
   host, so open lobbies are called "beer", "party" or "1234". Joining
@@ -428,7 +434,16 @@ applied on 2026-11-26.
   events): a "joined" event, so that the banner says "... joined the
   lobby." on the other phones. Found 2026-12-20.
   Step 1 done 2026-12-24: `InviteCodeSuggestion`; "Make Lobby" opens
-  with a drawn code. Steps 2 and 3 are open.
+  with a drawn code.
+  Step 2 written 2026-12-30 as
+  `supabase/migrations/20261230110000_limit_failed_join_attempts.sql`
+  (section 0); an owner applies it. After ten wrong codes within an
+  hour `join_lobby` refuses the caller (error P0004) until the oldest
+  of them is an hour old. A wrong code is from then on answered with
+  no row instead of the error P0002, because an error would undo the
+  note; S11 step 1b must read an empty answer as "no open lobby has
+  that code" and show P0004 as "Too many wrong codes. Try again
+  later." Step 3 is open (after B5 step 4).
 
 ## 2. Bugs
 
