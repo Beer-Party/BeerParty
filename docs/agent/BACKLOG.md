@@ -926,6 +926,40 @@ applied on 2026-11-26.
   counts as open and keeps its code. Check that `create_lobby` in
   `20261127120000_join_and_create_lobby_functions.sql` (S11) treats
   codes the same way. Found 2026-12-12.
+- [ ] **B50: opening the app without a connection most likely shows
+  the login screen to a user who is signed in.** B39 fixed this for
+  the hub and says of the rest "`AuthViewModel` decides that, and it
+  shows the login screen when the session is really gone". At a cold
+  start that is not so. `AuthViewModel.loadInitialSession` asks for
+  `supabase.auth.session`; when the saved sign-in is more than an hour
+  old that means renewing it over the network, which throws without a
+  connection (the cellar bar again), and the `catch` sets
+  `isSignedIn = false`: `RootView` shows `LoginView`. The listener
+  started right after does not mend it: as far as the library
+  (supabase-swift 2.41.1) is remembered, its first event carries
+  `try? await session`, which is nil for the same reason, so
+  `applyAuthState(session: nil)` runs, and that also ends the Lock
+  Screen buttons (`LobbyLiveActivityService().endContext()`) and
+  forgets the nickname (`LastNickname.clear()`), as if the user had
+  signed out. The sign-in itself is still saved on the phone; the
+  screen comes back by itself when the library's own renewal next
+  succeeds. Fix: tell "no session saved" from "could not renew". In
+  `loadInitialSession` read `supabase.auth.currentSession` (the saved
+  session, no request) first: with one, the user is signed in, the
+  hub is shown (B39 already keeps it usable) and the renewal is left
+  to the library; only without one show the login screen. Create the
+  client with `emitLocalSessionAsInitialSession: true` in its auth
+  options, so that the first event carries the saved session too, and
+  treat a nil session in `applyAuthState` as signed out only for the
+  events that say so (`signedOut`, `userDeleted`). "Signed in or not,
+  from the saved session and the event" as a small tested function
+  next to `ProfileState`. `refreshProfileState` then fails offline and
+  shows "Couldn't load your profile" with "Try again", which is true.
+  Not reproduced on a phone, and the library's source could not be
+  read in the run that found this (the names above are from memory:
+  check them against the version in `Package.resolved` first). To
+  try: sign in, wait more than an hour, switch flight mode on, close
+  the app from the app switcher and open it. Found 2027-01-02.
 - [x] **B39: without a connection the hub most likely says "Please sign
   in again", empties the list and hides "Sign Out".**
   `PreLobbyView.loadInitialData` asks for the session at every
@@ -1753,6 +1787,63 @@ applied on 2026-11-26.
   adds a permission prompt; if you do not want one, say so in an
   `agent-queue` issue or tag this item `needs-owner`. Found
   2026-12-21.
+- [ ] **U35: VoiceOver reads the hub's "Edit Profile" button as a
+  picture, and the hub shows the same photo twice.** In
+  `PreLobbyView` the button at the top left that opens the profile
+  editor has only `profileAvatar` as its label: a photo, or the symbol
+  `person.crop.circle.fill`. It has no `accessibilityLabel`, so
+  VoiceOver says "image, button" or the symbol's name, and nothing
+  says that this is where the profile (weight, photo, location
+  sharing) is changed. Sighted users get no word for it either: the
+  only hint is the small photo. Right below, the "Lobby Hub" card
+  draws the same `profileAvatar` again, and that one is not a button
+  (and is asked to be 44 points wide while `profileAvatar` fixes
+  itself at 32, so the outer frame does nothing). Fix: give the
+  button `.accessibilityLabel("Edit profile")`; hide the second
+  picture from VoiceOver, or better make the card's picture the
+  button, with "Edit profile" as a small caption under "Lobby Hub",
+  and leave the top bar to "Sign Out"; take the fixed 32 points out
+  of `profileAvatar` so the caller's frame decides. No logic to test;
+  a human checks with VoiceOver. Found 2027-01-02.
+- [ ] **U36: a past lobby can only leave "Your Lobbies" by destroying
+  it.** The hub lists every lobby the user was ever in (Q16). The
+  only ways to take one off the list are in the lobby's "Lobby
+  Actions": a guest has "Leave Lobby", which deletes their drinks of
+  that night (`LobbyBackendService.leaveLobby`), and the host has
+  only "Delete Lobby", which deletes the lobby and everybody's drinks
+  for every member (`LobbyActions.items`: the host gets no "Leave").
+  So whoever wants a tidy list has to erase a night, the host for all
+  friends at once, and whoever wants to keep the nights gets a list
+  that only grows. Fix, app only: "Hide" as a swipe action on a past
+  lobby's row (never on an open one), kept on the phone as a set of
+  lobby ids in `UserDefaults`, with a line "Show hidden lobbies (3)"
+  under the list to bring them back. "Which rows are shown, and how
+  many are hidden" as a small tested function next to `LobbyListItem`;
+  ids of lobbies that no longer come back from the database are
+  dropped from the set. The set is per phone, and sign-out clears it
+  (as `LastNickname`). Owners: if hiding should follow the account to
+  a new phone it needs a column on `lobby_members` instead; say so in
+  an `agent-queue` issue, otherwise the phone keeps it. Found
+  2027-01-02.
+- [ ] **U37: the custom button on the Lock Screen says "Custom", not
+  what it adds.** `BeerPartyWidgetLiveActivity.quickButtonRow` draws
+  the fifth button with the fixed word "Custom", whatever drink was
+  saved for it ("IPA", 500 ml, 6.5 %). The four others show a
+  picture of what they add; this one shows nothing of it, and the
+  name is only read out by VoiceOver (`customPreset.accessibilityLabel`)
+  or seen in the app on the "Custom button:" line. The button is
+  saved per lobby and stays for the whole night, so hours later a
+  user cannot know what a tap will add without unlocking. The
+  activity's state already
+  carries the drink (`lastCustomPreset`). Fix: show the drink's name
+  on the button, cut to what fits (about eight characters, then
+  "…"), and fall back to "Custom" for an empty name; "the words on a
+  quick-add button" as a small tested function on
+  `QuickAddDrinkPreset` in `LockScreenQuickAdd.swift`, which both
+  targets see. The font
+  rule in `quickButton` (`title.count > 2`) stays. A human looks at
+  the Lock Screen and the expanded island with a long and a short
+  name. Found 2027-01-02.
 - [ ] **U19 (step 1, the migration file, written 2026-12-16 as
   `20261216110000_drinks_created_at_for_edit_window.sql`, section 0; the
   app step waits until an owner has applied it): a drink logged for earlier in the evening cannot be
