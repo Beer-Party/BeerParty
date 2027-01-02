@@ -1214,6 +1214,11 @@ applied on 2026-11-26.
     `LobbyQuickAddState`, with unit tests; four `@State` properties
     became one. `LobbyView.swift` is 1,483 lines with 34 `@State`
     properties. Left: drinks and the load itself.
+  - [x] Part 29, 2026-12-30: the drinks that are shown, where the
+    refresh goes on asking from and "a drink of mine is on its way" moved
+    to `LobbyDrinkList`, with unit tests; three `@State` properties
+    became one. `LobbyView.swift` is 1,473 lines with 32 `@State`
+    properties. Left: the load itself.
 - [x] **Q3: fetch member avatars in one query.** `fetchLobbyAnalytics` and
   `fetchMemberLocations` run one `profiles` request per member, the second one every
   20 seconds. Done 2026-11-16.

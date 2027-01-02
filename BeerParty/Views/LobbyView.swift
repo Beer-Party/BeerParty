@@ -17,18 +17,18 @@ struct LobbyView: View {
 
   @State private var drinkDraft = DrinkDraft()
   @State private var statusMessage: String = ""
-  @State private var isSubmitting: Bool = false
   @State private var isLoadingAnalytics: Bool = false
   @State private var now: Date = Date()
   @State private var members: [LobbyMemberData] = []
-  @State private var drinks: [LobbyDrink] = []
+  // The drinks that are shown and counted, where the refresh goes on
+  // asking from, and "a drink of mine is on its way".
+  @State private var drinkList = LobbyDrinkList()
   @State private var bacParamsByUserId: [UUID: LobbyBACParamsData] = [:]
   @State private var currentUserID: UUID?
   @State private var isLobbyActive: Bool = true
   @State private var lobbyCreatorID: UUID?
   // This member's BAC as last written to the server.
   @State private var bacUpload = BACUpload()
-  @State private var lastDrinkCursor: Date?
   // The invite code of the header: being fetched, shown, kept for sharing.
   @State private var inviteCodeReveal = InviteCodeReveal()
   @State private var hideInviteCodeTask: Task<Void, Never>?
@@ -89,7 +89,7 @@ struct LobbyView: View {
   var body: some View {
     let snapshot = bacSnapshotCache.snapshot(
       members: members,
-      drinks: drinks,
+      drinks: drinkList.shown,
       paramsByUserId: bacParamsByUserId,
       at: now
     )
@@ -185,7 +185,7 @@ struct LobbyView: View {
             draft: $drinkDraft,
             usesDrinkAsWidgetCustomButton: $quickAdd.usesManualDrinkAsCustom,
             focusedField: $focusedDrinkInput,
-            isSubmitting: isSubmitting,
+            isSubmitting: drinkList.isAdding,
             onAdd: { Task { await addManualDrink() } }
           )
           .aeroRows()
@@ -252,7 +252,7 @@ struct LobbyView: View {
       .scrollContentBackground(.hidden)
 
       if isLobbyActive {
-        QuickAddBar(isDisabled: isSubmitting) { preset in
+        QuickAddBar(isDisabled: drinkList.isAdding) { preset in
           Task { await addDrink(name: preset.name, volumeMl: preset.volumeMl, abv: preset.abv) }
         }
         .zIndex(3)
@@ -416,7 +416,7 @@ struct LobbyView: View {
   }
 
   private var currentUserDrinkHistory: [LobbyDrink] {
-    DrinkHistory.ownDrinks(in: drinks, userID: currentUserID)
+    DrinkHistory.ownDrinks(in: drinkList.shown, userID: currentUserID)
   }
 
   private var currentUserIsCreator: Bool {
@@ -545,10 +545,7 @@ struct LobbyView: View {
         abv: changes.abv
       )
 
-      if let index = drinks.firstIndex(where: { $0.id == updatedDrink.id }) {
-        drinks[index] = updatedDrink
-        drinks.sort { $0.consumedAt < $1.consumedAt }
-      }
+      drinkList.updated(updatedDrink)
 
       drinkCorrection.saved()
       statusMessage = "Updated \(updatedDrink.name)."
@@ -571,7 +568,7 @@ struct LobbyView: View {
 
     do {
       try await backendCoordinator.deleteDrink(lobbyID: lobbyID, drinkID: drink.id)
-      drinks.removeAll { $0.id == drink.id }
+      drinkList.removed(id: drink.id)
       statusMessage = "Deleted \(drink.name)."
       await syncCurrentUserBACIfNeeded(at: Date(), force: true)
       syncLiveActivityContext()
@@ -594,9 +591,9 @@ struct LobbyView: View {
       return false
     }
 
-    isSubmitting = true
+    drinkList.beginAdding()
     statusMessage = ""
-    defer { isSubmitting = false }
+    defer { drinkList.finishAdding() }
 
     do {
       let insertedDrink = try await backendCoordinator.insertDrink(
@@ -608,14 +605,9 @@ struct LobbyView: View {
       )
       currentUserID = insertedDrink.userId
 
-      drinks.append(insertedDrink)
-      drinks.sort { $0.consumedAt < $1.consumedAt }
-      // Not moved up to the new drink: rows other phones wrote since the
-      // last refresh would be skipped (B33).
-      lastDrinkCursor = DrinkListReload.cursorAfterOwnInsert(
-        current: lastDrinkCursor,
-        inserted: insertedDrink
-      )
+      // The cursor is not moved up to the new drink: rows other phones
+      // wrote since the last refresh would be skipped (B33).
+      drinkList.added(insertedDrink)
 
       if name == drinkDraft.trimmedName {
         drinkDraft = DrinkDraft()
@@ -711,9 +703,8 @@ struct LobbyView: View {
         createdAt: meta.createdAt,
         now: Date()
       )
-      drinks = payload.drinks.filter { !isSystemEvent($0) }
+      drinkList.loaded(rows: payload.drinks, now: Date())
       bacParamsByUserId = payload.bacParamsByUserId
-      lastDrinkCursor = payload.drinks.map(\.consumedAt).max() ?? Date()
       now = Date()
       if !isLobbyActive {
         statusMessage = "Lobby closed. Drinking is disabled."
@@ -781,7 +772,7 @@ struct LobbyView: View {
       locationTrackingService.stopTracking()
       return
     }
-    guard let cursor = lastDrinkCursor else { return }
+    guard let cursor = drinkList.cursor else { return }
     do {
       let newDrinks = try await backendCoordinator.fetchNewDrinks(lobbyID: lobbyID, after: cursor)
       // "Made it home", "lobby closed" and "motion due" arrive as prefixed rows
@@ -795,18 +786,9 @@ struct LobbyView: View {
         LobbyEventFeed.notices(fromDrinkRows: newDrinks)
           + LobbyEventFeed.notices(fromEvents: newEvents)
       )
-      guard !newDrinks.isEmpty else { return }
-
-      // The full reload may already have delivered some of these.
-      let consumableDrinks = DrinkListReload.drinksNotShown(
-        newDrinks.filter { !isSystemEvent($0) },
-        shown: drinks
-      )
-      if !consumableDrinks.isEmpty {
-        drinks.append(contentsOf: consumableDrinks)
-        drinks.sort { $0.consumedAt < $1.consumedAt }
-      }
-      lastDrinkCursor = newDrinks.map(\.consumedAt).max()
+      // The full reload may already have delivered some of these; the
+      // list leaves those out, and the prefixed rows too.
+      drinkList.refreshed(with: newDrinks)
     } catch {
       // Ignore periodic refresh failures; manual refresh still reloads everything.
     }
@@ -840,7 +822,7 @@ struct LobbyView: View {
   }
 
   private var isDrinkMutationInFlight: Bool {
-    isSubmitting || drinkCorrection.isBusy
+    drinkList.isAdding || drinkCorrection.isBusy
   }
 
   // Every two minutes: reloads the whole drink list, so other members' edits and
@@ -848,7 +830,7 @@ struct LobbyView: View {
   @MainActor
   private func reloadAllDrinksIfNeeded() async {
     guard shouldContinueLiveUpdates, !isDrinkMutationInFlight else { return }
-    let shownBefore = drinks
+    let shownBefore = drinkList.shown
     do {
       let fetched = try await backendCoordinator.fetchAllDrinks(lobbyID: lobbyID)
       // "Made it home", "lobby closed" and "motion due" rows that the
@@ -856,12 +838,7 @@ struct LobbyView: View {
       // said again (LobbyEventFeed.merge).
       announceNewSystemNotices(LobbyEventFeed.notices(fromDrinkRows: fetched))
       guard !isDrinkMutationInFlight else { return }
-      guard let reloaded = DrinkListReload.reloadedList(
-        shownBefore: shownBefore,
-        shownNow: drinks,
-        fetched: fetched.filter { !isSystemEvent($0) }
-      ) else { return }
-      drinks = reloaded
+      drinkList.reloaded(shownBefore: shownBefore, fetched: fetched)
     } catch {
       // Ignore periodic refresh failures; manual refresh still reloads everything.
     }
@@ -914,11 +891,6 @@ struct LobbyView: View {
     endLocationSharing()
     drinkCorrection.close()
     focusedDrinkInput = nil
-  }
-
-  // The parsing of system-event rows lives in LobbySystemEvent.
-  private func isSystemEvent(_ drink: LobbyDrink) -> Bool {
-    LobbySystemEvent.isSystemEvent(drink)
   }
 
   @MainActor
@@ -1492,7 +1464,7 @@ struct LobbyView: View {
   private func buildBacSnapshot(at timestamp: Date) -> BacSnapshot {
     BACCalculator.snapshot(
       members: members,
-      drinks: drinks,
+      drinks: drinkList.shown,
       paramsByUserId: bacParamsByUserId,
       at: timestamp
     )
