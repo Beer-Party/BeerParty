@@ -59,10 +59,22 @@ struct QuickAddDrinkIntent: LiveActivityIntent {
       return .result(dialog: "Custom drink unavailable.")
     }
 
+    // The button looks the same while a drink is on its way, so a second
+    // tap follows easily. Note this tap before anything is sent; the same
+    // button again within a few seconds sends nothing (B47).
+    let defaults = UserDefaults(suiteName: LobbyQuickAddStore.appGroupID)
+    let now = Date()
+    if QuickAddRepeat.isRepeat(last: QuickAddRepeat.lastTap(in: defaults), preset: selected, now: now) {
+      return .result(dialog: "\(QuickAddRepeat.message(for: selected))")
+    }
+    let tap = QuickAddRepeat.Tap(presetID: selected.id, at: now)
+    QuickAddRepeat.note(tap, in: defaults)
+
     // The app refuses drinks for a closed lobby; a locked phone never opened the
     // lobby screen to find out, so ask here. Without an answer, carry on as before.
     let openState = await lobbyOpenState(context: context)
     if case .end(let message) = LobbyQuickAddStep.step(for: openState) {
+      QuickAddRepeat.forget(tap, in: defaults)
       // Nothing can be added to a closed or deleted lobby again, so the saved
       // sign-in for these buttons goes together with the buttons.
       LobbyQuickAddStore.removeContext(from: UserDefaults(suiteName: LobbyQuickAddStore.appGroupID))
@@ -74,6 +86,8 @@ struct QuickAddDrinkIntent: LiveActivityIntent {
       try await insertDrink(context: context, preset: selected)
       return .result(dialog: "Added \(selected.name).")
     } catch {
+      // Nothing was added: the next tap is "try again", not a repeat.
+      QuickAddRepeat.forget(tap, in: defaults)
       let message = QuickAddFailure.from(error: error).message(couldNot: "add the drink")
       return .result(dialog: "\(message)")
     }

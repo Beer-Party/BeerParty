@@ -256,6 +256,54 @@ enum LobbyQuickAddStep: Equatable {
   }
 }
 
+/// A second tap on the same Lock Screen drink button, moments after the
+/// first. Sending a drink takes up to 18 seconds on a slow connection and
+/// the button looks the same all the while, so a second tap is the natural
+/// thing to do; without this every tap is one more drink (B47).
+enum QuickAddRepeat {
+  /// Long enough for a double tap, too short for a real second drink.
+  static let window: TimeInterval = 5
+  static let key = "lobby.quickadd.lasttap"
+
+  /// "This button, at this moment", noted before anything is sent.
+  struct Tap: Codable, Equatable {
+    let presetID: String
+    let at: Date
+  }
+
+  /// True when `preset`'s button was tapped less than `window` seconds
+  /// before `now`. A note from the future (the clock was set back) is not
+  /// a repeat: better one drink too many than a button that stays dead.
+  static func isRepeat(last: Tap?, preset: QuickAddDrinkPreset, now: Date) -> Bool {
+    guard let last, last.presetID == preset.id else { return false }
+    let elapsed = now.timeIntervalSince(last.at)
+    return elapsed >= 0 && elapsed < window
+  }
+
+  /// The answer to a repeated tap. Nothing is sent for it.
+  static func message(for preset: QuickAddDrinkPreset) -> String {
+    "\(preset.name) was just added."
+  }
+
+  static func lastTap(in defaults: UserDefaults?) -> Tap? {
+    guard let data = defaults?.data(forKey: key) else { return nil }
+    return try? JSONDecoder().decode(Tap.self, from: data)
+  }
+
+  static func note(_ tap: Tap, in defaults: UserDefaults?) {
+    guard let defaults, let data = try? JSONEncoder().encode(tap) else { return }
+    defaults.set(data, forKey: key)
+  }
+
+  /// Takes `tap` away again after its drink could not be sent, so that
+  /// "try again" works at once. A newer note (another button, tapped
+  /// meanwhile) is left alone.
+  static func forget(_ tap: Tap, in defaults: UserDefaults?) {
+    guard lastTap(in: defaults) == tap else { return }
+    defaults?.removeObject(forKey: key)
+  }
+}
+
 /// Reads a time as the database sends it (a `timestamptz` column, for example
 /// "2026-11-28T20:15:30.123456+00:00"), with or without fractions of a second.
 /// The one place for this: the app and the Lock Screen buttons both use it.
