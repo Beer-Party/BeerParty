@@ -1048,6 +1048,24 @@ applied on 2026-11-26.
   second drink) answers "<name> was just added." and sends nothing. A
   failed request takes the note away again, so that "try again" works
   at once. No database change. Found 2026-12-26.
+- [ ] **B48: a custom Lock Screen button is kept for every lobby,
+  for good.** `LobbyLiveActivityService.saveCustomPreset` writes the
+  custom drink (name, millilitres, percent) into the app group's
+  defaults under `lobby.quickadd.custom.<lobby id>`, and nothing ever
+  takes such an entry away: not leaving the lobby, not its closing or
+  deleting, not signing out (`LobbyQuickAddStore.removeContext` keeps
+  them on purpose, "they hold no account data", which is right for the
+  lobby that is still running). So the phone gathers one entry per
+  lobby in which a custom button was made, and when another account
+  signs in on the same phone and joins a lobby the earlier user was in,
+  it finds that user's custom button. Small, but it is the one thing
+  sign-out leaves behind in the shared store. Fix: a tested function
+  in `LockScreenQuickAdd.swift`, `LobbyQuickAddStore.customPresetKeys(in:
+  keeping:)`, that names the entries to remove; `AuthViewModel.signOut`
+  removes all of them, and the lobby screen removes the lobby's own
+  entry on "Leave Lobby" and "Delete Lobby" (not on closing: the entry
+  is read again when the screen is opened during the five hours after).
+  No database change. Found 2026-12-30.
 - [x] **B44 (done 2026-12-17): a position that is far off, or minutes old, is put on
   the map as "here, now".** `LocationTrackingService`'s
   `didUpdateLocations` hands every position iOS delivers to
@@ -1316,6 +1334,26 @@ applied on 2026-11-26.
   about it in `README.md` (line 73) to point at `supabase/schema.sql`, and
   leave the mentions in the logs as they are. Found 2026-11-30. Done
   2026-12-05.
+- [ ] **Q25: the query "which migration files have been run" does
+  not know the two files of 2026-12-24.**
+  `supabase/checks/which_migrations_are_applied.sql` (Q24) has one
+  line per migration file, and its header says every pull request that
+  adds a file adds its line. Q24 and the two files
+  `20261224100000_motion_times_by_database_only.sql` (B45) and
+  `20261224110000_position_time_by_database_only.sql` (B46) were
+  written on the same day in separate pull requests, so neither file
+  has a line: an owner who runs the query after applying them is told
+  nothing about them and cannot tell "forgotten" from "done". Fix, in
+  the query only: add `trg` lines for the two triggers the files make
+  (`trg_set_motion_timestamps` on `motions`,
+  `trg_set_member_state_position_time` on `member_state`) together
+  with their functions (`set_motion_timestamps()`,
+  `set_member_state_position_time()`), and bring the paragraph "Where
+  this stands" at the top of section 0 up to date (it still says
+  "twelve"). Try the query as the pull request of S20 step 2 did: in a
+  throwaway Postgres with stub tables, in the states "applied" and
+  "not applied". Skip while a pull request that changes the same list
+  in that file is open. Found 2026-12-30.
 - [x] **Q24 (done 2026-12-24): nobody can see at a glance which migration files have been
   run.** The files are run by hand in the SQL editor, so Supabase's own
   list of migrations knows nothing about them; the only record is the
@@ -1844,6 +1882,23 @@ applied on 2026-11-26.
   request fails, B13 and B39). "Is a reload due" as a small tested
   function, `HubReload.isDue(lastLoadedAt:now:)`. No new request and
   no database change. Found 2026-12-26.
+- [ ] **U28: "Joined lobby ..." stays on the hub for the rest of the
+  session.** `PreLobbyView` writes one line under "Your Lobbies" after
+  making or joining a lobby (`status = "Lobby ... created."`, `"Joined
+  lobby ..."`) and after a sign-out that failed, and never takes it
+  away: `status` is set in those three places and cleared nowhere.
+  The user goes into the lobby, leaves it or deletes it, comes back,
+  and the hub still says "Joined lobby Friday." under a list in which
+  Friday is a past lobby or is gone; "Couldn't sign out ..." stays after
+  the next try has worked or the connection is back. The line says
+  nothing the list does not show (the new lobby is in it, and the app
+  opens it at once). Fix: drop the two success lines, and keep the
+  line for the failed sign-out only until the next action (clear it
+  when a load starts, in `loadInitialData`, and when "Sign Out" is
+  tapped again). If the owners want the success lines, show them as
+  the lobby screen shows its own (`LobbyStatusBanner`) and clear them
+  when a lobby is opened. View code; say in the pull request what to
+  look at on a phone. Found 2026-12-30.
 - [x] **U20 (done 2026-12-19): who has made it home is said once and shown nowhere.**
   A "Made it home" reaches the other phones as one line in the status
   banner ("... is safely at the fortress of dreams."), on phones that
